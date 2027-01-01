@@ -5,7 +5,7 @@ import { finish, giveUp, pick } from './lernen.js';
 import { MACH, pruefe, save, stars, unlike } from './logic.js';
 export const INK = '#24405a', PAPER = '#fffaf0', TAU = Math.PI * 2;
 /** full ist die ganze nutzbare Breite. Im Handy-Querformat (phone) liegt das Bedienfeld rechts, W ist dann nur die Spielwelt daneben. ox ist der Rand links neben der Kamera. */
-export const G = { full: 0, ox: 0, ir: 0, phone: false, get W() { return this.full - (this.scene?.side || 0); }, H: 0, T: 0, top: 0, bottom: 0, left: 0, right: 0, scene: null, P: null, wipe: null };
+export const G = { full: 0, ox: 0, ir: 0, phone: false, get W() { return this.full - (this.scene?.side || 0); }, H: 0, T: 0, top: 0, bottom: 0, left: 0, right: 0, scene: null, P: null, wipe: null, gabe: null };
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 export const ease = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
 export const size = () => clamp(Math.min(G.W, G.H) / 520, .6, 1.5);
@@ -43,15 +43,15 @@ export class Scene {
   btnR() { return clamp(Math.min(G.W, G.H) * .072, 28, 44); }
   buttons() { return []; }
   corner(key, act, right = false) { const r = this.btnR(); return { id: key, key, act, r, x: right ? G.W - G.right - r - 12 : G.left + r + 12, y: G.top + r + 12 }; }
-  drawButtons(c) { for (const b of this.buttons()) { const k = this.pressed === b.id ? .9 : 1; if (b.draw) { c.save(); c.translate(b.x, b.y); c.scale(k, k); b.draw(c, b); c.restore(); } else spr(c, b.key, b.x, b.y, b.r / 45 * k); if (b.hold && this.ring) { c.beginPath(); c.arc(b.x, b.y, b.r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * this.ring / b.hold); c.lineWidth = 7; c.strokeStyle = '#ffd23f'; c.stroke(); } } if (this.zug && this.btn?.bild) { c.save(); c.translate(this.zug.x, this.zug.y); this.btn.bild(c, this.btn.w, this.btn.h); c.restore(); } }
+  drawButtons(c) { for (const b of this.buttons()) { const k = this.pressed === b.id ? .9 : 1; if (b.draw) { c.save(); c.translate(b.x, b.y); c.scale(k, k); b.draw(c, b); c.restore(); } else spr(c, b.key, b.x, b.y, b.r / 45 * k); if (b.hold && this.ring) { c.beginPath(); c.arc(b.x, b.y, b.r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * this.ring / b.hold); c.lineWidth = 7; c.strokeStyle = '#ffd23f'; c.stroke(); } } if (this.gezogen && this.btn?.bild) { c.save(); c.translate(this.gezogen.x, this.gezogen.y); this.btn.bild(c, this.btn.w, this.btn.h); c.restore(); } }
   hit(b, x, y, more = 8) { return b.w ? Math.abs(x - b.x) < b.w / 2 + more / 2 && Math.abs(y - b.y) < b.h / 2 + more / 2 : Math.hypot(x - b.x, y - b.y) < b.r + more; }
   /** Teile aus der Auswahl lassen sich antippen oder auf die Spielfläche ziehen. */
   ziel(x, y) { return G.phone ? x < G.W : y < G.H - (this.trayH || 0); }
   /** Knöpfe mit hold öffnen sich erst nach so vielen Sekunden Drücken. Ein Ring zeigt, wie weit es ist. */
   press(dt) { const b = this.btn; if (b?.hold) { this.ring = (this.ring || 0) + dt; if (this.ring >= b.hold) { this.ring = 0; this.pressed = this.btn = null; b.act(); } } else this.ring = 0; }
-  onDown(x, y) { this.idle = 0; const b = this.buttons().find(b => this.hit(b, x, y)); if (b) { this.pressed = b.id; this.btn = b; sfx.tap(); return; } this.down?.(x, y); }
-  onMove(x, y) { this.idle = 0; if (!this.btn) this.move?.(x, y); else if (this.btn.zieh && !this.hit(this.btn, x, y, 4)) this.zug = { x, y }; else this.zug = null; }
-  onUp(x, y) { const b = this.btn, zug = this.zug; this.pressed = this.btn = this.zug = null; if (b) { if (zug && x >= 0 && this.ziel(x, y)) return b.act(); if (b.hold) { this.ring = 0; b.early?.(); } else if (this.hit(b, x, y, 24)) b.act(); return; } this.up?.(x, y); }
+  onDown(x, y) { this.idle = 0; if (G.gabe) return G.gabe.tipp(); const b = this.buttons().find(b => this.hit(b, x, y)); if (b) { this.pressed = b.id; this.btn = b; sfx.tap(); return; } this.down?.(x, y); }
+  onMove(x, y) { this.idle = 0; if (!this.btn) this.move?.(x, y); else if (this.btn.zieh && !this.hit(this.btn, x, y, 4)) this.gezogen = { x, y }; else this.gezogen = null; }
+  onUp(x, y) { const b = this.btn, zug = this.gezogen; this.pressed = this.btn = this.gezogen = null; if (b) { if (zug && x >= 0 && this.ziel(x, y)) return b.act(); if (b.hold) { this.ring = 0; b.early?.(); } else if (this.hit(b, x, y, 24)) b.act(); return; } this.up?.(x, y); }
 }
 /** Grundlage der Aufgaben: helles Feld unten, Haus oben links, Hand nach einer Pause, Fehlversuche. */
 export class Puzzle extends Scene {
@@ -91,6 +91,6 @@ export const okBtn = (x, y, r, act) => ({ id: 'ok', x, y, r, act, draw: c => { d
 export function go(make, x = G.W / 2, y = G.H / 2) { if (!G.wipe) G.wipe = { t: 0, x, y, make }; }
 export function drawWipe(c, dt) {
   const w = G.wipe; if (!w) return; w.t += dt; const D = .36, R = Math.hypot(G.full, G.H) + G.ox; let k;
-  if (w.t < D) k = 1 - w.t / D; else { if (w.make) { G.scene = w.make(); w.make = null; parts = []; w.x = G.full / 2; w.y = G.H / 2; w.t = D; } k = (w.t - D) / D; if (k >= 1) { G.wipe = null; return; } }
+  if (w.t < D) k = 1 - w.t / D; else { if (w.make) { G.scene = w.make(); w.make = G.gabe = null; parts = []; w.x = G.full / 2; w.y = G.H / 2; w.t = D; } k = (w.t - D) / D; if (k >= 1) { G.wipe = null; return; } }
   c.fillStyle = '#17607f'; c.beginPath(); c.rect(-G.ox, 0, G.full + G.ox + G.ir, G.H); c.arc(w.x, w.y, Math.max(0, R * ease(k)), 0, TAU, true); c.fill('evenodd');
 }

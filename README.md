@@ -30,8 +30,8 @@ Alle Daten bleiben im Browser des Geräts (`localStorage`, Schlüssel `fuchshafe
 - Das Haus wächst bei 10, 25, 50, 90 und 150 Sternen, neue Boote gibt es ab 5 Sternen (`HOUSES` und `BOATS` in `js/logic.js`, neue Boote immer ans Ende).
 - Nahsicht folgt dem Fuchs, der blaue Knopf zeigt die ganze Insel. Aufstellen geht immer in der Fernsicht: Geschenk antippen, Platz antippen. `settle()` sucht den nächsten freien Platz, `makeRoom()` rückt zur Seite, was ein größeres Haus verdecken würde.
 - **Hier entscheidet nur das Kind.** Nichts stellt sich von selbst auf. Geschenke, Häuser von der Bauinsel, Rutsche und Tierfreunde (`DINGE` in `js/logic.js`) kommen in die Tasche. Das Kind stellt sie auf, rückt sie oder legt sie zurück. Von jedem Ding steht höchstens eins. Gibt es mehrere Versionen (`anzahl()`), zeigt die Leiste sie beim Antippen zum Tauschen. Von der Bauinsel bleiben die letzten acht Häuser.
-- Sets wirken erst, wenn alle Teile stehen: Bahn und Schmetterlinge. Spielinseln zeigen nur Arbeitsplätze, den Tierfreund und das Geschenkeschiff.
-- Das Spiel wartet nie auf „Weiter“: Nach dem Auspacken fliegt das Geschenk in die Tasche, und es geht von selbst zur Insel zurück. Das Aufstellen endet, wenn die Tasche leer ist.
+- Sets wirken erst, wenn alle Teile stehen: Bahn und Schmetterlinge. Spielinseln zeigen nur Arbeitsplätze und den Tierfreund.
+- Das Spiel wartet nie auf „Weiter“: Ein Geschenk erscheint gleich nach der Aufgabe, ohne Auspacken, und fliegt in die Tasche (`schenke()` in `js/gift.js`). Dann geht es von selbst zur Insel zurück. Auch neue Häuser und Boote kommen auf der Heimatinsel von selbst. Das Aufstellen endet, wenn die Tasche leer ist.
 
 ## Aufgaben (`js/aufgaben.js`)
 

@@ -1,4 +1,4 @@
-// Eine Spielinsel zum Herumlaufen: nur Arbeitsplätze, der Tierfreund und das Geschenkeschiff. Hier wächst und sammelt sich nichts an, das gehört alles auf die Heimatinsel.
+// Eine Spielinsel zum Herumlaufen: nur Arbeitsplätze und der Tierfreund. Hier wächst und sammelt sich nichts an, das gehört alles auf die Heimatinsel.
 import { drawFox, spr } from './art.js';
 import { sfx } from './audio.js';
 import { G, INK, PAPER, Scene, bubble, clamp, crate, dot, go, lerp, look, oval, pallet, path, poly, box, sky, waves } from './core.js';
@@ -6,9 +6,9 @@ import { suggest } from './lernen.js';
 import { ORTE as EIS } from './eis.js';
 import { ORTE_OBST } from './obst.js';
 import { ORTE_SPIEGEL } from './spiegel.js';
-import { ISLES, solved, waiting } from './logic.js';
-import { crane, cubesArt, petArt, ship } from './things.js';
-const WORLD = { igel: 1120, eis: 1250, obst: 1250, spiegel: 1250, cargo: 900, cubes: 900 }, WORK = 330, DOCKS = { igel: 700, eis: 760, obst: 760, spiegel: 760, cargo: 700, cubes: 700 };
+import { ISLES, solved } from './logic.js';
+import { crane, cubesArt, petArt } from './things.js';
+const WORLD = { igel: 1120, eis: 1250, obst: 1250, spiegel: 1250, cargo: 900, cubes: 900 }, WORK = 330;
 const ORTE = { ...EIS, ...ORTE_OBST, ...ORTE_SPIEGEL };
 /** Arbeitsplätze. find sind Entdeckerorte mit goldenem Schild. */
 const SITES = { spiegel: [{ k: 'spiegel', x: 210, y: .3 }, { k: 'muster', x: 610, y: .3 }, { k: 'form', x: 910, y: .3 }, { k: 'achsen', x: 1120, y: .8, find: 'achsen' }], obst: [{ k: 'beet', x: 210, y: .3 }, { k: 'teilen', x: 610, y: .3 }, { k: 'markt', x: 910, y: .3 }, { k: 'reihen', x: 1120, y: .8, find: 'beete' }], eis: [{ k: 'weg', x: 210, y: .3 }, { k: 'zahl', x: 610, y: .3 }, { k: 'eis', x: 900, y: .3 }, { k: 'becher', x: 1110, y: .8, find: 'sorten' }], cargo: [{ k: 'cargo', x: WORK, y: .3 }], cubes: [{ k: 'cubes', x: WORK, y: .3 }], igel: [{ k: 'bach', x: 210, y: .3 }, { k: 'hase', x: 540, y: .3 }, { k: 'floss', x: 860, y: .3 }, { k: 'bruecken', x: 390, y: .8, find: 'bach' }, { k: 'hebel', x: 1010, y: .8, find: 'hebel' }] };
@@ -21,21 +21,21 @@ const LOOK = {
   cubes: { friend: 'bear', ground: '#a4db7d', dark: '#8fcb68', edge: '#6aa84c', far: '#b9a6dc', trees: [[30, .02, 'pine'], [110, .1, 'pine'], [860, .08, 'pine'], [60, .95, 'pine']] },
 };
 export class Isle extends Scene {
-  /** nav: { map, work, unpack } */
-  constructor(id, nav) { super(); this.id = id; this.nav = nav; this.L = LOOK[id]; this.w = WORLD[id]; this.dock = DOCKS[id]; this.x = clamp(G.P.at?.[id] ?? (['eis', 'obst', 'spiegel'].includes(id) ? 455 : SITES[id].length > 1 ? 480 : WORK + 175), 40, this.w - 40); this.y = .55; this.to = null; this.cam = null; }
+  /** nav: { map, work } */
+  constructor(id, nav) { super(); this.id = id; this.nav = nav; this.L = LOOK[id]; this.w = WORLD[id]; this.x = clamp(G.P.at?.[id] ?? (['eis', 'obst', 'spiegel'].includes(id) ? 455 : SITES[id].length > 1 ? 480 : WORK + 175), 40, this.w - 40); this.y = .55; this.to = null; this.cam = null; }
   geo() { const u = clamp(Math.min(G.H / (G.phone ? 440 : 560), G.W / 430), .55, 1.6), hz = Math.round(G.H * .46), d = G.H * .4; return { u, hz, d, view: G.W / u }; }
   px(x, y) { const g = this.geo(); return [(x - this.cam) * g.u, g.hz + 22 * g.u + y * g.d]; }
   buttons() { return [this.corner('bMap', () => this.nav.map())]; }
   /** Was liegt unter dem Finger? Vorne zuerst. */
   at(X, Y) {
     const { u } = this.geo(), near = (x, y, w, h) => { const [a, b] = this.px(x, y); return Math.abs(X - a) < Math.max(28, w * u / 2) && Y < b + 14 && Y > b - Math.max(54, h * u); };
-    return [...SITES[this.id]].sort((a, b) => b.y - a.y).find(w => near(w.x, w.y, w.find ? 120 : 210, w.find ? 120 : 190))?.k || (waiting(G.P, this.id) && near(this.dock, -.02, 260, 170) ? 'dock' : null);
+    return [...SITES[this.id]].sort((a, b) => b.y - a.y).find(w => near(w.x, w.y, w.find ? 120 : 210, w.find ? 120 : 190))?.k || null;
   }
   world(X, Y) { const g = this.geo(); return { x: clamp(X / g.u + this.cam, 40, this.w - 40), y: clamp((Y - g.hz - 22 * g.u) / g.d, .12, 1) }; }
   up(X, Y) {
-    const k = this.at(X, Y), w = SITES[this.id].find(w => w.k === k), goal = w ? { x: w.x + (w.find ? (w.x > this.w - 130 ? -80 : 80) : SITES[this.id].length > 1 ? 130 : 165), y: w.find ? w.y : .42 } : k === 'dock' ? { x: this.dock - 120, y: .14 } : this.world(X, Y); if (X < 0) return; this.to = { ...goal, act: k }; sfx.tap();
+    const k = this.at(X, Y), w = SITES[this.id].find(w => w.k === k), goal = w ? { x: w.x + (w.find ? (w.x > this.w - 130 ? -80 : 80) : SITES[this.id].length > 1 ? 130 : 165), y: w.find ? w.y : .42 } : this.world(X, Y); if (X < 0) return; this.to = { ...goal, act: k }; sfx.tap();
   }
-  arrive(k) { G.P.at = { ...G.P.at, [this.id]: this.x }; const c = this.px(this.x, this.y); if (SITES[this.id].some(w => w.k === k)) go(() => this.nav.work(k), ...c); else if (k === 'dock' && waiting(G.P, this.id)) go(() => this.nav.unpack(), ...c); }
+  arrive(k) { G.P.at = { ...G.P.at, [this.id]: this.x }; const c = this.px(this.x, this.y); if (SITES[this.id].some(w => w.k === k)) go(() => this.nav.work(k), ...c); }
   update(dt) {
     const g = this.geo(); if (this.to) { const dx = this.to.x - this.x, dy = (this.to.y - this.y) * 260, l = Math.hypot(dx, dy), s = 300 * dt; this.face = Math.abs(dx) > 2 ? Math.sign(dx) : this.face; if (l <= s) { this.x = this.to.x; this.y = this.to.y; const a = this.to.act; this.to = null; this.arrive(a); } else { this.x += dx / l * s; this.y += dy / l * s / 260; } }
     const max = this.w - g.view, want = max < 0 ? max / 2 : clamp(this.x - g.view / 2, 0, max); this.cam = this.cam === null ? want : lerp(this.cam, want, 1 - Math.exp(-dt * 5));
@@ -56,13 +56,12 @@ export class Isle extends Scene {
       if (w.find) { path(c, 9, '#a0744b', [0, 0], [0, -50]); box(c, -44, -112, 88, 66, 14, '#ffc933', 4); o.zeichen(c); if (P.found[w.find].done) { dot(c, 40, -112, 13, '#7ed957', 3); path(c, 4, PAPER, [34, -112], [38, -107], [46, -117]); } } else { c.save(); c.scale(k, k); oval(c, 0, 2, 96, 12, 'rgba(36,64,90,.12)'); o.art(c); c.restore(); c.translate(0, -128 + Math.sin(G.T * 2 + i * 2) * 3); bubble(c, 0, 0, 84, 58); o.zeichen(c); }
       c.restore(); })); const [fx, fy] = this.px(365, .55); add(.55, () => petArt(c, this.L.friend, solved(P, this.id) ? 'joy' : 'smile', fx, fy, u * .74));
   }
-  hintAt() { const P = G.P, W = waiting(P, this.id); if (W) return this.px(this.dock, -.05); const n = solved(P, this.id), k = suggest(P, Date.now(), ISLES[this.id].skills), w = SITES[this.id].find(w => w.k === k); if (!n || this.idle > 9) return this.px(w.x, .18); }
+  hintAt() { const P = G.P, n = solved(P, this.id), k = suggest(P, Date.now(), ISLES[this.id].skills), w = SITES[this.id].find(w => w.k === k); if (!n || this.idle > 9) return this.px(w.x, .18); }
   draw(c) {
     const { id, L } = this, g = this.geo(), { u, hz } = g, P = G.P, X = x => (x - this.cam) * u;
     sky(c, '#6fc8f2', '#d8f0ea', hz); for (const i of [0, 1, 2]) spr(c, 'cloud', ((i * 430 + G.T * 8 - this.cam * .2 * u) % (G.W + 260) + G.W + 260) % (G.W + 260) - 130, hz * (.2 + i * .17), .9 * u);
     for (const [x, w, h] of [[120, 300, 120], [520, 380, 170], [960, 260, 100]]) { const a = (x - this.cam * .35) * u; if (id === 'cubes' || id === 'eis') poly(c, L.far, 0, [a - w * .5 * u, hz], [a, hz - h * u], [a + w * .5 * u, hz]); else oval(c, a, hz, w * .45 * u, h * .35 * u, L.far); }
     c.fillStyle = '#3fb4c9'; c.fillRect(0, hz - 22 * u, G.W, 90 * u); waves(c, hz - 14 * u, hz, -this.cam * u);
-    if (waiting(P, id)) { const b = Math.sin(G.T * 2) * 3; c.save(); c.translate(X(this.dock), hz - 26 * u + b); c.scale(u * .9, u * .9); ship(c, 0, 0, 100, { col: '#8a5bd6' }); spr(c, 'gift', -38, 2, .95 + Math.sin(G.T * 5) * .03); c.restore(); }
     c.fillStyle = L.ground; c.fillRect(0, hz + 2, G.W, G.H); c.fillStyle = L.edge; c.fillRect(0, hz, G.W, 7 * u); c.fillStyle = L.dark; for (let i = 0; i < 46; i++) { const [x, y] = this.px((i * 197) % this.w, .06 + (i * 83 % 97) / 100); c.fillRect(x, y, 16 * u, 4 * u); }
     const list = []; const add = (y, f) => list.push([y, f]);
     for (const [x, y, k] of L.trees) add(y, () => spr(c, k, ...this.px(x, y), u * 1.1));

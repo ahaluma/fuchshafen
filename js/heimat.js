@@ -6,7 +6,7 @@ import { G, INK, PAPER, Scene, box, burst, clamp, dot, lerp, look, okBtn, oval, 
 import { BAEUME, DINGE, FREUNDE, HAUS, LAND, SCHUPPEN, STEG, TUER, anzahl, boatOf, boatsWaiting, hidden, houseRoom, houseWaiting, hutOf, inside, makeRoom, packed, save, setReady, settle, stars, takeBoat, version } from './logic.js';
 import { drawBoat } from './sterne.js';
 import { cubesArt, gift, petArt } from './things.js';
-const BOOT = { x: 1175, y: 120 }, PAKET = { x: 1010, y: 84 };
+const BOOT = { x: 1175, y: 120 };
 const rim = (a, b) => Array.from({ length: 60 }, (_, i) => { const t = i / 60 * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); return [Math.sign(c) * Math.abs(c) ** .77 * a, Math.sign(s) * Math.abs(s) ** .77 * b]; });
 const FOAM = rim(LAND.a + 70, LAND.b + 62), SAND = rim(LAND.a + 42, LAND.b + 36), GRAS = rim(LAND.a, LAND.b);
 const BLUMEN = Array.from({ length: 200 }, (_, i) => ({ x: Math.abs(Math.sin(i * 12.9 + 1) * 43758) % 1 * 1800 - 900, y: Math.abs(Math.sin(i * 78.2 + 2) * 12543) % 1 * 800 - 400, k: 'fl' + i % 4 })).filter(f => inside(f.x, f.y, .8) && !(Math.abs(f.x) < 300 && f.y < 0) && Math.abs(f.y - 70) > 45);
@@ -48,7 +48,7 @@ export class Heimat extends Scene {
     const near = (x, y, w, h) => Math.abs(X - this.sx(x)) < Math.max(26, w / 2 * this.view.s) && Y < this.sy(y) + 14 && Y > this.sy(y) - Math.max(46, h * this.view.s), P = G.P;
     const gap = k => Math.hypot(X - this.sx(P.heim[k].x), Y - this.sy(P.heim[k].y - 45)), k = Object.keys(P.heim).filter(k => near(P.heim[k].x, P.heim[k].y, k === 'rutsche' ? 200 : k === 'bau' ? 140 : 110, k === 'rutsche' ? 150 : 120)).sort((a, b) => gap(a) - gap(b))[0]; if (k) return { k, gift: true }; if (this.deco) return null;
     if (near(SCHUPPEN.x, SCHUPPEN.y, 170, 170)) return { k: 'hafen' };
-    const [w, h] = houseRoom(P); if (near(HAUS.x, HAUS.y, w * 2 - 30, h - 10)) return { k: 'haus' }; if (near(BOOT.x, BOOT.y + 50, 330, 240) || near(PAKET.x, PAKET.y + 30, 190, 120)) return { k: 'steg' }; return null;
+    const [w, h] = houseRoom(P); if (near(HAUS.x, HAUS.y, w * 2 - 30, h - 10)) return { k: 'haus' }; if (near(BOOT.x, BOOT.y + 50, 330, 240)) return { k: 'steg' }; return null;
   }
   down(X, Y) {
     if (this.grow || this.show || this.run || this.ride) return; this.from = [X, Y]; this.drag = this.fresh = false; if (!this.deco) return;
@@ -76,7 +76,7 @@ export class Heimat extends Scene {
   arrive(k) {
     if (k === 'rutsche') { const p = G.P.heim.rutsche; if (p) this.ride = { t: 0, p }; return; }
     this.stay(); const c = [this.sx(this.x), this.sy(this.y) - 30]; if (k === 'haus') this.nav.houses(...c); else if (k === 'hafen') this.nav.harbor(...c);
-    else if (k === 'steg') { if (!boatsWaiting(G.P)) return this.nav.map(...c); takeBoat(G.P); save(); this.far = false; this.show = { t: 0 }; }
+    else if (k === 'steg') this.nav.map(...c);
   }
   stay() { G.P.pos = { x: Math.round(this.x), y: Math.round(this.y) }; save(); }
   /* ---------- Ablauf ---------- */
@@ -85,14 +85,15 @@ export class Heimat extends Scene {
     if (this.to) { const dx = this.to.x - this.x, dy = this.to.y - this.y, l = Math.hypot(dx, dy), s = (this.far ? 800 : 470) * dt; if (Math.abs(dx) > 2) this.face = Math.sign(dx); if (l <= s) { this.x = this.to.x; this.y = this.to.y; const a = this.to.act; this.to = null; if (a) this.arrive(a); else this.stay(); } else { this.x += dx / l * s; this.y += dy / l * s; } }
     if (this.run && (this.run.t += dt / 11) >= 1) { this.run = null; this.x = TUER.x; this.y = TUER.y; this.stay(); } if (this.fly && (this.fly.t += dt / 5) >= 1) this.fly = null;
     if (this.ride) { const r = this.ride, a = r.t; r.t += dt / 2; if (a < .5 && r.t >= .5) sfx.boost(); if (r.t >= 1) { const { p } = r; this.ride = null; this.x = p.x + 130; this.y = p.y + 10; this.face = -1; sfx.boing(); } }
-    if (this.show) { const a = this.show.t; this.show.t += dt; if (a < .7 && this.show.t >= .7) { sfx.win(); burst(this.sx(BOOT.x), this.sy(BOOT.y - 40), 36, { v: 420 }); } if (this.show.t > 2.6) this.show = null; }
+    if (this.show) { const a = this.show.t; this.show.t += dt; if (!a) { sfx.win(); burst(this.sx(BOOT.x), this.sy(BOOT.y - 40), 36, { v: 420 }); } if (this.show.t > 2) { this.far = this.show.far; this.show = null; } }
     const g = this.grow; if (g) { const a = g.t; g.t += dt; if (a < 1.3 && g.t >= 1.3) { G.P.house++; G.P.hut = null; makeRoom(G.P); save(); sfx.win(); for (const d of [-120, 0, 120]) burst(this.sx(HAUS.x + d), this.sy(HAUS.y - 60), 16); } if (g.t > 3.2) this.grow = null; }
-    else if (!G.wipe && this.age > .8 && !this.to && !this.deco && !this.show && !this.run && !this.ride && houseWaiting(G.P)) { this.far = false; this.grow = { t: 0 }; sfx.drum(); }
+    // Neues Haus und neues Boot kommen von selbst, sobald der Fuchs zu Hause steht.
+    else if (!G.wipe && this.age > .8 && !this.to && !this.deco && !this.show && !this.run && !this.ride) { if (houseWaiting(G.P)) { this.far = false; this.grow = { t: 0 }; sfx.drum(); } else if (boatsWaiting(G.P)) { while (takeBoat(G.P)); save(); this.show = { t: 0, far: this.far }; this.far = true; } }
   }
   hintAt() {
     const P = G.P, v = (x, y) => { const X = this.sx(x), Y = this.sy(y); return X > 30 && X < G.W - 30 && Y > 40 && Y < G.H - 40 ? [X, Y] : null; }; if (this.to || this.grow || this.show || this.run || this.ride) return null;
     if (this.deco) { const c = this.cells().list[0]; return this.carry ? [this.sx(150), this.sy(230)] : c ? [c.x, c.y] : null; } const b = id => { const q = this.buttons().find(q => q.id === id); return [q.x, q.y]; };
-    if (boatsWaiting(P)) return v(PAKET.x, PAKET.y - 20) || (this.far ? null : b('bWide')); if (packed(P).length && !Object.keys(P.heim).length) return b('bBag'); return v(BOOT.x, BOOT.y) || b('bMap');
+    if (packed(P).length && !Object.keys(P.heim).length) return b('bBag'); return v(BOOT.x, BOOT.y) || b('bMap');
   }
   /* ---------- Bild ---------- */
   draw(c) {
@@ -110,7 +111,7 @@ export class Heimat extends Scene {
     if (this.run) { const l = this.zug(0), q = this.zug(11), j = Math.abs(Math.sin(T * 14)) * 2; add(l.y + 1, () => { const one = (k, p, d) => { c.save(); c.translate(p.x, p.y + 4 + d); c.scale(-p.f, 1); if (k === 'wagon') drawFox(c, look(P), 'joy', 0, -46, .5); gift(c, k, version(P, k), 0, 0, .95); c.restore(); }; (q.y < l.y ? [['wagon', q, -j], ['loco', l, j - 2]] : [['loco', l, j - 2], ['wagon', q, -j]]).forEach(a => one(...a)); }); if (Math.random() < .3) burst(this.sx(l.x - 28 * l.f), this.sy(l.y - 74), 1, { cols: ['#ffffff'], v: 50, g: -60, s: 1.6 }); }
     else if (this.ride) add(this.ride.p.y + .5, () => { const { p } = this.ride, M = 1.75 * .9; const P4 = [[-25, 0], [-25, -72], [14, -42], [64, -6]], t = this.ride.t, q = t < .5 ? [P4[0], P4[1], t * 2] : t < .75 ? [P4[1], P4[2], (t - .5) * 4] : [P4[2], P4[3], (t - .75) * 4]; drawFox(c, look(P), t < .5 ? 'smile' : 'joy', p.x + lerp(q[0][0], q[1][0], q[2]) * M, p.y + lerp(q[0][1], q[1][1], q[2]) * M, .62); });
     else add(this.y, () => drawFox(c, look(P), this.grow || this.show || this.pop.fox ? 'joy' : 'smile', this.x, this.y - (this.to ? Math.abs(Math.sin(T * 11)) * 10 : 0), .78, { flip: this.face })); list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
-    { const s = this.show, in_ = s && s.t < .7, k = in_ ? 0 : s ? 1 + Math.sin(Math.min(1, (s.t - .7) * 2.5) * Math.PI) * .25 : 1; if (k) { oval(c, BOOT.x, BOOT.y + 12, 110, 16, 'rgba(11,53,80,.15)'); drawBoat(c, boatOf(P), BOOT.x, BOOT.y + Math.sin(T * 2) * 4, .95 * k, { T, up: s ? Math.sin(Math.min(1, (s.t - .7) / 1.9) * Math.PI) : 0, look: look(P) }); } if (in_ || boatsWaiting(P)) spr(c, 'gift', in_ ? lerp(PAKET.x, BOOT.x, s.t / .7) : PAKET.x, PAKET.y + 6 - (in_ ? Math.sin(s.t / .7 * Math.PI) * 90 : 0), .95 + Math.sin(T * 5) * .04); }
+    { const s = this.show, k = s ? 1 + Math.sin(Math.min(1, s.t * 2.5) * Math.PI) * .25 : 1; oval(c, BOOT.x, BOOT.y + 12, 110, 16, 'rgba(11,53,80,.15)'); drawBoat(c, boatOf(P), BOOT.x, BOOT.y + Math.sin(T * 2) * 4, .95 * k, { T, up: s ? Math.sin(Math.min(1, s.t / 1.9) * Math.PI) : 0, look: look(P) }); }
     if (this.fly && P.heim.balloon) { const p = P.heim.balloon, h = Math.sin(this.fly.t * Math.PI); gift(c, 'balloon', version(P, 'balloon'), p.x + Math.sin(this.fly.t * 6) * 60 * h, p.y - h * 260, .9 + h * .3); }
     // Ganzes Set der Igelinsel aufgestellt: Schmetterlinge über der Wiese
     if (setReady(P, 'igel')) for (let i = 0; i < 7; i++) { const x = (i * 251 + T * 22) % 1700 - 850, y = Math.sin(T * .9 + i * 2) * 60 + i * 52 - 200, f = Math.abs(Math.sin(T * 9 + i)) * 9 + 2, k = ['#ff8fb1', '#ffd23f', '#c99cff'][i % 3]; oval(c, x - f, y, f, 10, k); oval(c, x + f, y, f, 10, k); path(c, 3, INK, [x, y - 8], [x, y + 8]); }

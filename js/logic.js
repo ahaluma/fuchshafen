@@ -29,14 +29,14 @@ export const ISLES = {
 export const IDS = Object.keys(ISLES), goldOf = i => Object.values(ISLES[i].gold || {}), allGifts = i => [...ISLES[i].gifts, ...goldOf(i)], GIFTS = IDS.flatMap(allGifts), RARE = IDS.flatMap(i => [ISLES[i].gifts.at(-1), ...goldOf(i)]);
 export const SKILLS = IDS.flatMap(i => ISLES[i].skills), solved = (P, id) => ISLES[id].skills.reduce((n, k) => n + P[k].solved, 0);
 export const isleOf = k => IDS.find(i => allGifts(i).includes(k));
-/** Im Probestück kommt das Schiff alle drei Aufgaben, damit Kinder das Sammeln schnell erleben. Im fertigen Spiel sind es fünf. */
+/** Nach so vielen gelösten Aufgaben einer Insel gibt es ein Geschenk. */
 export const EVERY = 3;
 /** Nächstes Geschenk der Insel: erst alles Neue, dann wird eines nach dem anderen schöner. Sind alle prächtig, null. */
 export function nextGift(P, id) {
   const g = ISLES[id].gifts, k = g.find(k => !P.bag[k]); if (k) return { k, rare: RARE.includes(k), up: false };
   const m = g.find(k => P.bag[k] < 2); return m ? { k: m, rare: false, up: true } : null;
 }
-/** Wie viele Geschenke auf dieser Insel verdient, aber noch nicht ausgepackt sind. */
+/** Wie viele Geschenke auf dieser Insel verdient, aber noch nicht in der Tasche sind. */
 export const waiting = (P, id) => nextGift(P, id) ? Math.max(0, Math.floor(solved(P, id) / EVERY) - P.got[id]) : 0;
 export function take(P, id) { const g = nextGift(P, id); if (!g) return null; P.got[id]++; P.bag[g.k] = (P.bag[g.k] || 0) + 1; return g; }
 /** Ein Set wirkt erst, wenn das Kind alle Teile aufgestellt hat. */

@@ -11,7 +11,7 @@ import { Achsen, Form } from './spiegel.js';
 import { Markt } from './stand.js';
 import { Muster } from './steine.js';
 import { Bach, Bruecken, Floss, Hase, Hebel } from './igel.js';
-import { Unpack } from './gift.js';
+import { schenke } from './gift.js';
 import { Heimat } from './heimat.js';
 import { Isle } from './isle.js';
 import { GIFTS, IDS, ISLES, load, save, store } from './logic.js';
@@ -24,14 +24,14 @@ import { Harbor, Houses, Sky } from './sterne.js';
 import { loadGift } from './things.js';
 /** Neue Insel: hier eintragen, dazu ISLES in logic.js, LOOK in isle.js und ART in map.js. */
 const WORK = { cargo: Cargo, cubes: Cubes, bach: Bach, hase: Hase, floss: Floss, bruecken: Bruecken, hebel: Hebel, weg: Weg, zahl: Zahl, eis: Eis, becher: Becher, beet: Beet, teilen: Teilen, markt: Markt, reihen: Reihen, spiegel: Spiegel, muster: Muster, form: Form, achsen: Achsen };
-/** Geschenk eines Entdeckerorts, das gefunden, aber noch nicht ausgepackt ist. */
+/** Geschenk eines Entdeckerorts, das gefunden, aber noch nicht in der Tasche ist. */
 const FIND = { bruecken: 'bach', hebel: 'hebel', becher: 'sorten', reihen: 'beete', achsen: 'achsen' }, open = k => { const f = FIND[k], g = f && IDS.map(i => ISLES[i].gold?.[f]).find(Boolean); return f && G.P.found[f].done && !G.P.bag[g] ? g : null; };
 const nav = {
   start: at => store.P.profile ? nav.enter(at) : openProfile(() => nav.enter(at)), enter: at => { if (!store.P.profile) return nav.start(at); G.P = store.P; G.P.played = true; save(); go(() => nav.home(), at.x, at.y); },
   /** Die Heimatinsel verbindet alles: Von hier fährt das Boot los, hier stehen Haus, Sterne und Geschenke. */
   home: carry => new Heimat({ title: () => go(() => nav.title()), map: (...at) => go(() => nav.map('heim'), ...at), sky: (...at) => go(() => new Sky(() => nav.home()), ...at), harbor: (...at) => go(() => new Harbor(() => nav.home()), ...at), houses: (...at) => go(() => new Houses(() => nav.home()), ...at), shelf: () => go(() => new Shelf(() => nav.home(), nav)) }, carry),
   title: () => new Title(nav), parents: openParents, map: from => new SeaMap({ ...nav, shelf: () => go(() => new Shelf(() => nav.map(from), nav)) }, from),
-  isle: id => new Isle(id, { map: () => go(() => nav.map(id)), work: k => open(k) ? new Unpack(id, nav, open(k)) : new WORK[k](() => { save(); go(() => open(k) ? new Unpack(id, nav, open(k)) : nav.isle(id)); }), unpack: () => new Unpack(id, nav) }),
+  isle: id => new Isle(id, { map: () => go(() => nav.map(id)), work: k => new WORK[k](r => r || open(k) ? schenke(id, open(k), () => go(() => nav.isle(id))) : go(() => nav.isle(id))) }),
 };
 const cv = document.getElementById('game'), c = cv.getContext('2d'); let dpr = 1, finger = null, last = 0, rot = false;
 const edge = k => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('padding-' + k)) || 0;
@@ -46,7 +46,7 @@ function resize() {
 /** Streifen neben der Kamera: Flächen, die bis zum Bildrand reichen, gehen dort weiter. Figuren dürfen ohnehin hineinragen. */
 const fill = c.fillRect.bind(c); c.fillRect = (x, y, w, h) => { const m = c.getTransform(), o = rot ? m.f : m.e, k = Math.hypot(m.a, m.b) / dpr; if (Math.abs(o - G.ox * dpr) > 1 || (!G.ox && !G.ir)) return fill(x, y, w, h); const l = x <= 0 ? G.ox / k : 0, r = (x + w) * k >= G.W && !G.scene?.side ? G.ir / k : 0; fill(x - l, y, w + l + r, h); };
 const base = () => rot ? c.setTransform(0, dpr, -dpr, 0, cv.width, G.ox * dpr) : c.setTransform(dpr, 0, 0, dpr, G.ox * dpr, 0);
-const frame = dt => { G.T += dt; base(); if (!G.wipe?.make) G.scene.tick(dt); G.scene.draw(c); drawParts(c, dt); G.scene.drawButtons(c); G.scene.hand?.(c); drawWipe(c, dt); };
+const frame = dt => { G.T += dt; base(); if (!G.wipe?.make) G.scene.tick(dt); G.scene.draw(c); drawParts(c, dt); G.scene.drawButtons(c); G.scene.hand?.(c); if (G.gabe) { G.gabe.tick(dt); G.gabe.draw(c); drawParts(c, 0); } drawWipe(c, dt); };
 /** Nur für den Durchspieltest: ?test=4 lässt das Spiel viermal so schnell laufen. */
 const test = new URLSearchParams(location.search).get('test'), SPEED = Number(test) || 1;
 const loop = t => { const dt = Math.min(.05, (t - last) / 1000 || 0); for (let i = 0; i < SPEED; i++) frame(dt); last = t; requestAnimationFrame(loop); };
