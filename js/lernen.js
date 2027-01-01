@@ -12,13 +12,14 @@ export function profile(raw) { if (!raw) return null; const p = { name: String(r
 
 /* ---------- Startstufen ---------- */
 // Spalten: 4 Jahre, 5 Jahre, ab 6 ohne Schule, Klasse 1, 2, 3, 4. Die Stufen zählen ab 0.
-const START = { fehler: [0, 1, 2, 2, 3, 3, 4], stimmt: [0, 1, 2, 3, 3, 4, 4], sortier: [0, 1, 2, 3, 4, 4, 4], blick: [0, 1, 2, 3, 3, 4, 4], vogel: [0, 1, 2, 2, 3, 4, 4], specht: [0, 1, 2, 3, 4, 4, 4], wippe: [0, 1, 2, 3, 3, 4, 4], plan: [0, 1, 2, 2, 3, 4, 4], treppe: [0, 1, 2, 3, 4, 4, 4], platz: [0, 1, 2, 2, 3, 4, 4], glueck: [0, 0, 1, 2, 3, 3, 4], maschine: [0, 0, 1, 2, 3, 4, 4], bach: [0, 1, 2, 2, 3, 4, 4], hase: [0, 1, 2, 3, 4, 4, 4], floss: [0, 0, 1, 2, 3, 4, 4], cargo: [0, 0, 0, 0, 1, 3, 4], cubes: [0, 0, 0, 1, 1, 2, 3], weg: [0, 1, 2, 2, 3, 4, 4], zahl: [0, 0, 1, 2, 3, 4, 4], eis: [0, 1, 2, 3, 3, 4, 4], beet: [0, 0, 0, 0, 1, 3, 4], teilen: [0, 0, 0, 1, 1, 3, 4], markt: [0, 0, 0, 0, 1, 3, 4], spiegel: [0, 1, 1, 2, 3, 4, 4], muster: [0, 1, 2, 2, 3, 3, 4], form: [0, 1, 1, 2, 2, 3, 4] };
+const START = { uhr: [0, 0, 0, 0, 1, 3, 4], gleis: [0, 0, 0, 0, 1, 3, 4], fahrplan: [0, 0, 0, 0, 1, 2, 3], fehler: [0, 1, 2, 2, 3, 3, 4], stimmt: [0, 1, 2, 3, 3, 4, 4], sortier: [0, 1, 2, 3, 4, 4, 4], blick: [0, 1, 2, 3, 3, 4, 4], vogel: [0, 1, 2, 2, 3, 4, 4], specht: [0, 1, 2, 3, 4, 4, 4], wippe: [0, 1, 2, 3, 3, 4, 4], plan: [0, 1, 2, 2, 3, 4, 4], treppe: [0, 1, 2, 3, 4, 4, 4], platz: [0, 1, 2, 2, 3, 4, 4], glueck: [0, 0, 1, 2, 3, 3, 4], maschine: [0, 0, 1, 2, 3, 4, 4], bach: [0, 1, 2, 2, 3, 4, 4], hase: [0, 1, 2, 3, 4, 4, 4], floss: [0, 0, 1, 2, 3, 4, 4], cargo: [0, 0, 0, 0, 1, 3, 4], cubes: [0, 0, 0, 1, 1, 2, 3], weg: [0, 1, 2, 2, 3, 4, 4], zahl: [0, 0, 1, 2, 3, 4, 4], eis: [0, 1, 2, 3, 3, 4, 4], beet: [0, 0, 0, 0, 1, 3, 4], teilen: [0, 0, 0, 1, 1, 3, 4], markt: [0, 0, 0, 0, 1, 3, 4], spiegel: [0, 1, 1, 2, 3, 4, 4], muster: [0, 1, 2, 2, 3, 3, 4], form: [0, 1, 1, 2, 2, 3, 4] };
 export const column = p => p.klasse ? p.klasse + 2 : Math.min(2, p.age - 4);
 export const startLevel = (p, k) => START[k][column(p)];
 // Höchste Stufe je Alter und Klasse, wo eine Stufe einen neuen Gedanken verlangt und nicht nur größere Zahlen.
 // Anteile vergleichen (Stufe 5 beim Glück) beginnt in Klasse 3. Vorschulkinder zählen höchstens, wo mehr Gold liegt.
+// Uhr und Längen folgen dem Lehrplan: volle Stunden in Klasse 1, halbe und Viertel in Klasse 2, Komma ab Klasse 3.
 // Zahlenfolgen mit eigenen Regeln beginnen in der Schule, Rechnungen auf dem Schild in Klasse 1.
-const DECKEL = { glueck: [1, 2, 2, 3, 3, 4, 4], muster: [2, 2, 2, 3, 4, 4, 4], fehler: [2, 2, 2, 3, 4, 4, 4], stimmt: [3, 3, 3, 4, 4, 4, 4] };
+const DECKEL = { uhr: [0, 0, 1, 2, 4, 4, 4], gleis: [0, 0, 1, 1, 2, 4, 4], fahrplan: [0, 0, 0, 1, 2, 4, 4], glueck: [1, 2, 2, 3, 3, 4, 4], muster: [2, 2, 2, 3, 4, 4, 4], fehler: [2, 2, 2, 3, 4, 4, 4], stimmt: [3, 3, 3, 4, 4, 4, 4] };
 export const topLevel = (P, k) => DECKEL[k] && P.profile ? DECKEL[k][column(P.profile)] : MAX;
 /** Setzt die Startstufe nur dort, wo das Kind noch nichts gespielt hat. Was es schon kann, zählt mehr als das Alter. */
 export function setProfile(P, raw) { const p = profile(raw); if (!p) return false; P.profile = p; for (const k of SKILLS) if (!P[k].solved && !P.hist.some(h => h.k === k)) P[k].l = startLevel(p, k); return true; }
@@ -40,7 +41,7 @@ export function giveUp(P, k, r, now) { if (r.misses < 2) return; const s = P[k];
 const of = (P, k, n) => P.hist.filter(h => h.k === k).slice(-n), clean = h => !h.m && !h.h && !h.x;
 /** Eine Aufgabe sitzt, wenn sie auf der höchsten Stufe für dieses Kind dreimal hintereinander ohne Hilfe gelang. */
 export const mastered = (P, k) => { const h = of(P, k, 3), top = topLevel(P, k); return P[k].l >= top && h.length === 3 && h.every(h => h.l >= top && clean(h)); };
-function fits(P, k) { const p = P.profile, c = p ? column(p) : 0; if (k === 'cargo') return c >= 3 || P.bach.l >= 3; if (k === 'cubes') return c >= 1; if (k === 'beet' || k === 'markt') return c >= 4; if (k === 'teilen') return c >= 2; if (['spiegel', 'muster', 'form', 'fehler'].includes(k)) return true; return c <= (['weg', 'zahl', 'eis', 'maschine', 'glueck'].includes(k) ? 4 : 3); }
+function fits(P, k) { const p = P.profile, c = p ? column(p) : 0; if (k === 'cargo') return c >= 3 || P.bach.l >= 3; if (k === 'cubes') return c >= 1; if (['uhr', 'gleis', 'fahrplan'].includes(k)) return c >= (k === 'fahrplan' ? 4 : 3); if (k === 'beet' || k === 'markt') return c >= 4; if (k === 'teilen') return c >= 2; if (['spiegel', 'muster', 'form', 'fehler'].includes(k)) return true; return c <= (['weg', 'zahl', 'eis', 'maschine', 'glueck'].includes(k) ? 4 : 3); }
 /** Die Hand zeigt auf diese Aufgabe. Das Kind darf trotzdem überall hin. */
 export function suggest(P, now, skills = SKILLS) { const last = P.hist.slice(-24), score = k => (pick(P, k, now).review ? 60 : 0) + (fits(P, k) ? 40 : 0) - (mastered(P, k) ? 30 : 0) - Math.min(35, last.filter(h => h.k === k).length * 5); return skills.reduce((a, b) => score(b) > score(a) ? b : a); }
 export const suggestIsle = (P, now) => { const k = suggest(P, now); return IDS.find(i => ISLES[i].skills.includes(k)); };

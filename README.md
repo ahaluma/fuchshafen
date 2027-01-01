@@ -13,6 +13,7 @@ Mathe-Spielinseln für Kinder von 4 bis 10 Jahren. Jede Insel ist fast ein eigen
 | Bauinsel | Würfelhäuser nach Bild oder Zahlenplan: räumliches Denken. Farben zur Auswahl gibt es nur, wenn das Bild verschiedene zeigt, und dann zählen sie auch. Der Hammer nimmt den obersten Block weg |
 | Obstinsel | Beete (Einmaleins), gerecht teilen, Marktstand (Geld), ein Entdeckerort: Welche Reihen gehen auf? |
 | Spiegelinsel | Schmetterling spiegeln, Muster und Zahlenfolgen auf Hüpfsteinen, den Fehler im Muster finden, Formen ins Loch im Weg legen, ein Entdeckerort: Spiegelachsen durch Falten finden |
+| Bahninsel | Uhr stellen am Uhrenturm, Gleise nach Maß verlegen (Maßband, cm bis km, Komma), Fahrplan mit Zeitspannen, ein Entdeckerort: alle Rundkurse aus 8, 12 und 16 Schienen |
 
 ## Starten
 
@@ -69,7 +70,7 @@ Grundlage sind Igels Heimweg (25 Fähigkeiten) und slides&ice. Hier steht, wo je
 | Memory, Finde das Paar, Seifenblasen | Igels Haus | Spielhaus | Igelinsel: Spielhaus |
 | Rutschen | – | nach jedem Hindernis | Eisinsel: Rutsche |
 
-Noch nicht dabei: Dinge verwandeln (Farbe und Form), die Uhr, Gewicht und Inhalt (slides&ice). Uhr, Gewicht und Inhalt kommen mit der Bahninsel und der Wasserinsel.
+Noch nicht dabei: Dinge verwandeln (Farbe und Form), Gewicht und Inhalt (slides&ice). Die Uhr steht auf der Bahninsel, Gewicht und Inhalt kommen mit der Wasserinsel.
 
 Spielhaus und Rutsche (`js/spielhaus.js`) sind Spielen ohne Aufgabe: keine Sterne, kein Lernstand, kein Verlieren. Der Igel passt sich beim Memory an das Kind an (`P.haus.memory`).
 

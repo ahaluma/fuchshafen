@@ -153,3 +153,36 @@ art('glueck', (l, r) => {
   const c = ([g, a]) => g / (g + a); for (;;) { let k; if (l === 0) { const n = int(r, 2, 4); k = [[n, 0], [0, n]]; } else if (l === 1) { const n = int(r, 4, 5); k = [[n - 1, 1], [1, n - 1]]; } else if (l === 2) k = mische([1, 2, 3, 4, 5], r).slice(0, 3).map(g => [g, 6 - g]); else if (l === 3) { const g = int(r, 1, 3), a = int(r, 1, 2); k = [[g, a], [g, a + int(r, 2, 4)]]; } else { const g = int(r, 1, 3); k = [[g, 1], [g + int(r, 1, 2), int(r, 3, 5)]]; }
     k = mische(k, r); const s = [...k].sort((a, b) => c(b) - c(a)); if (c(s[0]) - c(s[1]) < .12) continue; return { k, sol: k.indexOf(s[0]) }; }
 }, (q, i) => ja(q.k[i] && q.k.every(([g, a]) => q.k[i][0] * (g + a) >= g * (q.k[i][0] + q.k[i][1]))));
+
+/* ---------- Bahninsel ---------- */
+const mod = (a, n) => (a % n + n) % n;
+/** Was gesucht ist, in Minuten: eine Uhrzeit oder mit `to` die Dauer. Zeiten zählen ab Mitternacht. */
+export const uhrZiel = q => q.to !== undefined ? q.to - q.start : q.add ? q.start + q.add : q.ziel;
+const uhrOk = (q, t) => ja(q.to !== undefined ? t === uhrZiel(q) : mod(t - uhrZiel(q), 720) === 0);
+/** Uhrenturm wie in Fuchsinseln: Zeiger auf die Zeit der Tafel stellen. snap: Schritt des Minutenzeigers. Mit day geht es um 24 Stunden. */
+art('uhr', (l, r) => {
+  const h = l === 4 ? pickOf(r, [0, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]) : int(r, 1, l ? 12 : 11), m = [0, 30, pickOf(r, [15, 45, 15, 45, 30]), 5 * pickOf(r, [1, 2, 4, 5, 7, 8, 10, 11]), 5 * int(r, 1, 11)][l], sol = h * 60 + m;
+  return { start: 0, ziel: sol, snap: [60, 30, 15, 5, 5][l], ...(l === 4 ? { day: true } : {}), sol };
+}, uhrOk);
+/** Fahrplan: Wann kommt der Zug an, wenn er add Minuten braucht? Auf der letzten Stufe ist die Dauer gesucht. Zuerst steht die Ankunft fest. */
+art('fahrplan', (l, r) => {
+  if (l === 4) { const sol = 5 * int(r, 5, 19), to = int(r, 2, 12) * 60 + 5 * int(r, 1, Math.min(11, Math.max(1, sol / 5 - 1))), start = to - sol, falsch = mische([...new Set([sol + 10, sol - 10, sol + 5, sol - 5, sol + 40])].filter(v => v > 0), r).slice(0, 3); return { start, to, wahl: mische([sol, ...falsch], r), sol }; }
+  const h = int(r, 2, 12) * 60, [add, sol, snap] = l === 0 ? [60 * int(r, 1, 4), h, 60] : l === 1 ? [30 * int(r, 1, 7), h + pickOf(r, [0, 30]), 30] : l === 2 ? (m => [5 * int(r, 1, m / 5), h + m, 5])(5 * int(r, 2, 11)) : (m => [5 * int(r, m / 5 + 1, 11), h + m, 5])(5 * int(r, 1, 9));
+  return { start: mod(sol - add, 720) || 720, add, snap, sol };
+}, uhrOk);
+/** Gleise: Stücke, die zusammen genau so lang sind wie die Schlucht. Mit von liegt ein Maßband daneben, dann passt genau ein Stück. */
+const GLEISE = {
+  cm: { v: [50, 20, 10], n: ['50 cm', '20 cm', '10 cm'], s: g => [g >= 100 ? `${Math.floor(g / 100)} m` : '', g % 100 ? `${g % 100} cm` : ''].filter(Boolean).join(' ') },
+  dm: { v: [10, 5, 1], n: ['1 dm', '5 cm', '1 cm'], s: g => `${g} cm` },
+  km: { v: [1000, 500, 100], n: ['1 km', '500 m', '100 m'], s: g => `${Math.floor(g / 1000)} km ${g % 1000} m` },
+  kmk: { v: [1000, 500, 100], n: ['1 km', '500 m', '100 m'], s: g => `${g / 1000} km`.replace('.', ',') },
+  mk: { v: [100, 50, 5], n: ['1 m', '50 cm', '5 cm'], s: g => `${(g / 100).toFixed(2)} m`.replace('.', ',') },
+  mm: { v: [10, 5, 1], n: ['1 cm', '5 mm', '1 mm'], s: g => `${g / 10} cm`.replace('.', ',') },
+};
+art('gleis', (l, r) => {
+  if (l < 2) { const sol = int(r, 2, l ? 6 : 9), von = l ? int(r, 1, 10 - sol) : 0, nah = mische([sol - 1, sol + 1, sol + 2, ...(l ? [von + sol, von + sol] : [])], r).filter(v => v > 0 && v !== sol && v <= 10), v = [sol, ...new Set(nah)].slice(0, 3); return { n: sol, von, stuecke: v.sort((a, b) => a - b), namen: v.map(v => `${v} m`), sol: [sol] }; }
+  const art = pickOf(r, [['cm'], ['dm', 'km'], ['kmk', 'mk', 'mm']][l - 2]), G = GLEISE[art]; let z;
+  do z = [int(r, art === 'cm' ? 0 : 1, 3), int(r, 0, 1), int(r, 0, 4)]; while (!z[1] && !z[2] || sum(z) < 2 || sum(z) > 7); const sol = z.flatMap((n, i) => Array(n).fill(G.v[i])), n = sum(sol); return { n, schild: G.s(n), stuecke: G.v, namen: G.n, sol };
+}, (q, a) => a.every(v => q.stuecke.includes(v)) ? ok(sum(a) - q.n) : ja(false));
+/** Entdeckerort: n Schienen zu einem rechteckigen Rundkurs legen. Welche Rechtecke gehen? Gemerkt wird die kurze Seite. */
+export const RUNDEN = [8, 12, 16], rundkurse = n => Array.from({ length: Math.floor(n / 4) }, (_, i) => i + 1);

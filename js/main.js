@@ -1,6 +1,7 @@
 // Start, Bildschleife und die Wege zwischen Seekarte und Inseln.
 import { loadArt, loadFox } from './art.js';
 import { pause, setSound, unlock } from './audio.js';
+import { Fahrplan, Gleis, Runden, Uhr } from './bahn.js';
 import { Cargo } from './cargo.js';
 import { Cubes } from './cubes.js';
 import { G, drawParts, drawWipe, go, look } from './core.js';
@@ -27,9 +28,9 @@ import { setLang } from './texte.js';
 import { Harbor, Houses, Sky } from './sterne.js';
 import { loadGift } from './things.js';
 /** Neue Insel: hier eintragen, dazu ISLES in logic.js, LOOK in isle.js und ART in map.js. */
-const WORK = { cargo: Cargo, cubes: Cubes, bach: Bach, hase: Hase, stimmt: Stimmt, floss: Floss, bruecken: Bruecken, hebel: Hebel, weg: Weg, zahl: Zahl, eis: Eis, becher: Becher, beet: Beet, teilen: Teilen, markt: Markt, reihen: Reihen, spiegel: Spiegel, muster: Muster, fehler: Fehler, form: Form, achsen: Achsen, sortier: Sortier, blick: Blick, vogel: Vogel, specht: Specht, wippe: Wippe, plan: Plan, treppe: Treppe, platz: Platz, glueck: Glueck, maschine: Maschine, haus: Spielhaus, rutsch: Rutsche };
+const WORK = { uhr: Uhr, gleis: Gleis, fahrplan: Fahrplan, runden: Runden, cargo: Cargo, cubes: Cubes, bach: Bach, hase: Hase, stimmt: Stimmt, floss: Floss, bruecken: Bruecken, hebel: Hebel, weg: Weg, zahl: Zahl, eis: Eis, becher: Becher, beet: Beet, teilen: Teilen, markt: Markt, reihen: Reihen, spiegel: Spiegel, muster: Muster, fehler: Fehler, form: Form, achsen: Achsen, sortier: Sortier, blick: Blick, vogel: Vogel, specht: Specht, wippe: Wippe, plan: Plan, treppe: Treppe, platz: Platz, glueck: Glueck, maschine: Maschine, haus: Spielhaus, rutsch: Rutsche };
 /** Geschenk eines Entdeckerorts, das gefunden, aber noch nicht in der Tasche ist. */
-const FIND = { bruecken: 'bach', hebel: 'hebel', becher: 'sorten', reihen: 'beete', achsen: 'achsen' }, open = k => { const f = FIND[k], g = f && IDS.map(i => ISLES[i].gold?.[f]).find(Boolean); return f && G.P.found[f].done && !G.P.bag[g] ? g : null; };
+const FIND = { bruecken: 'bach', hebel: 'hebel', becher: 'sorten', reihen: 'beete', achsen: 'achsen', runden: 'runden' }, open = k => { const f = FIND[k], g = f && IDS.map(i => ISLES[i].gold?.[f]).find(Boolean); return f && G.P.found[f].done && !G.P.bag[g] ? g : null; };
 const nav = {
   start: at => store.P.profile ? nav.enter(at) : openProfile(() => nav.enter(at)), enter: at => { if (!store.P.profile) return nav.start(at); G.P = store.P; G.P.played = true; save(); go(() => nav.home(), at.x, at.y); },
   /** Die Heimatinsel verbindet alles: Von hier fährt das Boot los, hier stehen Haus, Sterne und Geschenke. */

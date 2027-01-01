@@ -3,6 +3,7 @@ import { drawFox, spr } from './art.js';
 import { sfx } from './audio.js';
 import { G, INK, PAPER, Scene, bubble, clamp, crate, dot, go, lerp, look, oval, pallet, path, poly, box, sky, text, waves } from './core.js';
 import { suggest } from './lernen.js';
+import { ORTE_BAHN } from './bahn.js';
 import { ORTE as EIS } from './eis.js';
 import { ORTE_OBST } from './obst.js';
 import { ORTE_SPIEGEL } from './spiegel.js';
@@ -11,11 +12,12 @@ import { ORT_RUTSCHE } from './spielhaus.js';
 import { ORTE_STRAND } from './strand.js';
 import { ORTE_WALD, ORT_MASCHINE } from './wald.js';
 import { crane, cubesArt, petArt } from './things.js';
-const WORLD = { igel: 1760, wald: 1740, strand: 1440, eis: 1840, obst: 1250, spiegel: 1600, cargo: 900, cubes: 900 }, WORK = 330;
-const ORTE = { ...EIS, ...ORTE_OBST, ...ORTE_SPIEGEL, ...ORTE_WALD, ...ORTE_STRAND, maschine: ORT_MASCHINE, rutsch: ORT_RUTSCHE };
+const WORLD = { bahn: 1250, igel: 1760, wald: 1740, strand: 1440, eis: 1840, obst: 1250, spiegel: 1600, cargo: 900, cubes: 900 }, WORK = 330;
+const ORTE = { ...EIS, ...ORTE_OBST, ...ORTE_SPIEGEL, ...ORTE_WALD, ...ORTE_STRAND, ...ORTE_BAHN, maschine: ORT_MASCHINE, rutsch: ORT_RUTSCHE };
 /** Arbeitsplätze. find sind Entdeckerorte mit goldenem Schild. */
-const SITES = { wald: ['sortier', 'blick', 'vogel', 'specht', 'wippe'].map((k, i) => ({ k, x: [210, 610, 930, 1230, 1540][i], y: .3 })), strand: ['plan', 'treppe', 'platz', 'glueck'].map((k, i) => ({ k, x: [210, 610, 930, 1240][i], y: .3 })), spiegel: [{ k: 'spiegel', x: 210, y: .3 }, { k: 'muster', x: 610, y: .3 }, { k: 'form', x: 910, y: .3 }, { k: 'fehler', x: 1380, y: .3 }, { k: 'achsen', x: 1120, y: .8, find: 'achsen' }], obst: [{ k: 'beet', x: 210, y: .3 }, { k: 'teilen', x: 610, y: .3 }, { k: 'markt', x: 910, y: .3 }, { k: 'reihen', x: 1120, y: .8, find: 'beete' }], eis: [{ k: 'weg', x: 210, y: .3 }, { k: 'zahl', x: 610, y: .3 }, { k: 'eis', x: 900, y: .3 }, { k: 'becher', x: 1110, y: .8, find: 'sorten' }, { k: 'maschine', x: 1320, y: .3 }, { k: 'rutsch', x: 1640, y: .3 }], cargo: [{ k: 'cargo', x: WORK, y: .3 }], cubes: [{ k: 'cubes', x: WORK, y: .3 }], igel: [{ k: 'bach', x: 210, y: .3 }, { k: 'hase', x: 540, y: .3 }, { k: 'floss', x: 860, y: .3 }, { k: 'haus', x: 1240, y: .3 }, { k: 'stimmt', x: 1560, y: .3 }, { k: 'bruecken', x: 390, y: .8, find: 'bach' }, { k: 'hebel', x: 1010, y: .8, find: 'hebel' }] };
+const SITES = { bahn: [{ k: 'uhr', x: 210, y: .3 }, { k: 'gleis', x: 610, y: .3 }, { k: 'fahrplan', x: 910, y: .3 }, { k: 'runden', x: 1120, y: .8, find: 'runden' }], wald: ['sortier', 'blick', 'vogel', 'specht', 'wippe'].map((k, i) => ({ k, x: [210, 610, 930, 1230, 1540][i], y: .3 })), strand: ['plan', 'treppe', 'platz', 'glueck'].map((k, i) => ({ k, x: [210, 610, 930, 1240][i], y: .3 })), spiegel: [{ k: 'spiegel', x: 210, y: .3 }, { k: 'muster', x: 610, y: .3 }, { k: 'form', x: 910, y: .3 }, { k: 'fehler', x: 1380, y: .3 }, { k: 'achsen', x: 1120, y: .8, find: 'achsen' }], obst: [{ k: 'beet', x: 210, y: .3 }, { k: 'teilen', x: 610, y: .3 }, { k: 'markt', x: 910, y: .3 }, { k: 'reihen', x: 1120, y: .8, find: 'beete' }], eis: [{ k: 'weg', x: 210, y: .3 }, { k: 'zahl', x: 610, y: .3 }, { k: 'eis', x: 900, y: .3 }, { k: 'becher', x: 1110, y: .8, find: 'sorten' }, { k: 'maschine', x: 1320, y: .3 }, { k: 'rutsch', x: 1640, y: .3 }], cargo: [{ k: 'cargo', x: WORK, y: .3 }], cubes: [{ k: 'cubes', x: WORK, y: .3 }], igel: [{ k: 'bach', x: 210, y: .3 }, { k: 'hase', x: 540, y: .3 }, { k: 'floss', x: 860, y: .3 }, { k: 'haus', x: 1240, y: .3 }, { k: 'stimmt', x: 1560, y: .3 }, { k: 'bruecken', x: 390, y: .8, find: 'bach' }, { k: 'hebel', x: 1010, y: .8, find: 'hebel' }] };
 const LOOK = {
+  bahn: { friend: 'cat', ground: '#d3d99a', dark: '#bfc683', edge: '#8f9a55', far: '#a9c8a0', trees: [[50, .02, 'pine'], [395, .02, 'tree2'], [1070, .03, 'pine'], [1215, .1, 'tree2'], [70, .95, 'tree']] },
   wald: { friend: 'owl', ground: '#93c97a', dark: '#7fb866', edge: '#55904a', far: '#6fb07a', trees: [[50, .02, 'tree2'], [395, .02, 'pine'], [775, .02, 'pine'], [1085, .02, 'tree2'], [1390, .02, 'pine'], [1700, .05, 'tree2'], [70, .95, 'pine']] },
   strand: { friend: 'parrot', ground: '#f2dca6', dark: '#e5ca8b', edge: '#c9a765', far: '#9bd8c4', trees: [[50, .02, 'palm'], [395, .02, 'palm'], [770, .02, 'palm'], [1400, .05, 'palm'], [70, .95, 'palm']] },
   igel: { friend: 'igel', ground: '#b9df86', dark: '#a3cf6e', edge: '#7cab4f', far: '#9ccf8a', trees: [[50, .02, 'tree'], [370, 0, 'tree2'], [1060, .02, 'tree2'], [1400, .02, 'tree'], [1725, .05, 'tree2'], [60, .95, 'tree2']] },
@@ -27,7 +29,7 @@ const LOOK = {
 };
 export class Isle extends Scene {
   /** nav: { map, work } */
-  constructor(id, nav) { super(); this.id = id; this.nav = nav; this.L = LOOK[id]; this.w = WORLD[id]; this.x = clamp(G.P.at?.[id] ?? (['eis', 'obst', 'spiegel', 'wald', 'strand'].includes(id) ? 455 : SITES[id].length > 1 ? 480 : WORK + 175), 40, this.w - 40); this.y = .55; this.to = null; this.cam = null; }
+  constructor(id, nav) { super(); this.id = id; this.nav = nav; this.L = LOOK[id]; this.w = WORLD[id]; this.x = clamp(G.P.at?.[id] ?? (['eis', 'obst', 'spiegel', 'wald', 'strand', 'bahn'].includes(id) ? 455 : SITES[id].length > 1 ? 480 : WORK + 175), 40, this.w - 40); this.y = .55; this.to = null; this.cam = null; }
   geo() { const u = clamp(Math.min(G.H / (G.phone ? 440 : 560), G.W / 430), .55, 1.6), hz = Math.round(G.H * .46), d = G.H * .4; return { u, hz, d, view: G.W / u }; }
   px(x, y) { const g = this.geo(); return [(x - this.cam) * g.u, g.hz + 22 * g.u + y * g.d]; }
   buttons() { return [this.corner('bMap', () => this.nav.map())]; }
