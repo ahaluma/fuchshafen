@@ -26,7 +26,8 @@ Alle Daten bleiben im Browser des Geräts (`localStorage`, Schlüssel `fuchshafe
 - Jede gelöste Aufgabe ist ein Stern. Sterne werden nicht gespeichert, sie sind die Summe aller `solved`. Ausgegeben werden sie nie.
 - Das Haus wächst bei 10, 25, 50, 90 und 150 Sternen, neue Boote gibt es ab 5 Sternen (`HOUSES` und `BOATS` in `js/logic.js`, neue Boote immer ans Ende).
 - Nahsicht folgt dem Fuchs, der blaue Knopf zeigt die ganze Insel. Aufstellen geht immer in der Fernsicht: Geschenk antippen, Platz antippen. `settle()` sucht den nächsten freien Platz, `makeRoom()` rückt zur Seite, was ein größeres Haus verdecken würde.
-- Ein Geschenk steht auf seiner Spielinsel und zusätzlich zu Hause.
+- **Nur hier wächst etwas.** Geschenke, Rutsche, Bahn (Lok, Wagen und Bahnhof) und das Dorf aus den letzten vier Häusern der Bauinsel stehen zu Hause. Spielinseln zeigen nur Arbeitsplätze, den Tierfreund und das Geschenkeschiff.
+- Das Spiel wartet nie auf „Weiter“: Nach dem Auspacken fliegt das Geschenk in die Tasche, und es geht von selbst zur Insel zurück. Das Aufstellen endet, wenn die Tasche leer ist.
 
 ## Aufgaben (`js/aufgaben.js`)
 

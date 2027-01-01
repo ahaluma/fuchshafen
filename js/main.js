@@ -23,9 +23,9 @@ const FIND = { bruecken: 'bach', hebel: 'hebel' }, open = k => { const f = FIND[
 const nav = {
   start: at => store.P.profile ? nav.enter(at) : openProfile(() => nav.enter(at)), enter: at => { if (!store.P.profile) return nav.start(at); G.P = store.P; G.P.played = true; save(); go(() => nav.home(), at.x, at.y); },
   /** Die Heimatinsel verbindet alles: Von hier fährt das Boot los, hier stehen Haus, Sterne und Geschenke. */
-  home: () => new Heimat({ title: () => go(() => nav.title()), map: (...at) => go(() => nav.map('heim'), ...at), sky: (...at) => go(() => new Sky(nav.home), ...at), harbor: (...at) => go(() => new Harbor(nav.home), ...at), houses: (...at) => go(() => new Houses(nav.home), ...at), shelf: () => go(() => new Shelf(nav.home, nav)) }),
+  home: carry => new Heimat({ title: () => go(() => nav.title()), map: (...at) => go(() => nav.map('heim'), ...at), sky: (...at) => go(() => new Sky(() => nav.home()), ...at), harbor: (...at) => go(() => new Harbor(() => nav.home()), ...at), houses: (...at) => go(() => new Houses(() => nav.home()), ...at), shelf: () => go(() => new Shelf(() => nav.home(), nav)) }, carry),
   title: () => new Title(nav), parents: openParents, map: from => new SeaMap({ ...nav, shelf: () => go(() => new Shelf(() => nav.map(from), nav)) }, from),
-  isle: (id, carry) => new Isle(id, { map: () => go(() => nav.map(id)), shelf: () => go(() => new Shelf(() => nav.isle(id), nav)), work: k => open(k) ? new Unpack(id, nav, open(k)) : new WORK[k](() => { save(); go(() => open(k) ? new Unpack(id, nav, open(k)) : nav.isle(id)); }), unpack: () => new Unpack(id, nav) }, carry),
+  isle: id => new Isle(id, { map: () => go(() => nav.map(id)), work: k => open(k) ? new Unpack(id, nav, open(k)) : new WORK[k](() => { save(); go(() => open(k) ? new Unpack(id, nav, open(k)) : nav.isle(id)); }), unpack: () => new Unpack(id, nav) }),
 };
 const cv = document.getElementById('game'), c = cv.getContext('2d'); let dpr = 1, finger = null, last = 0, rot = false;
 const edge = k => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('padding-' + k)) || 0;
