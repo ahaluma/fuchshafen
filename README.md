@@ -20,6 +20,10 @@ Mathe-Spielinseln für Kinder von 4 bis 10 Jahren. Jede Insel ist fast ein eigen
 
 Alle Daten bleiben im Browser des Geräts (`localStorage`, Schlüssel `fuchshafen.v1`).
 
+## Aufgaben (`js/aufgaben.js`)
+
+Jede Aufgabe wird rückwärts gebaut: zuerst die Lösung (`sol`), daraus die Aufgabe. Der Prüfer (`PRUEFER`) kennt `sol` nicht und nimmt jede richtige Antwort an, egal wie sie entstanden ist. Eine neue Aufgabenart braucht beides: einen Erzeuger über `gebaut()` und einen Eintrag in `PRUEFER`.
+
 ## Regeln für neue Inseln
 
 - Im Spiel stehen keine Wörter, nur Ziffern und Zeichen. Text gibt es nur im Profil und im Elternbereich.

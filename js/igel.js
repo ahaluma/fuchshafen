@@ -2,9 +2,8 @@
 import { ROD, drawFox, num, spr } from './art.js';
 import { sfx } from './audio.js';
 import { G, INK, PAPER, Puzzle, box, burst, clamp, dot, ease, lerp, look, okBtn, oval, path, poly, sky, text, waves } from './core.js';
-import { HEBEL, bach, bridgeKey, canFill, floss, hase, hebelRandom, save, torque, ways } from './logic.js';
+import { HEBEL, bach, bridgeKey, canFill, fills, floss, hase, hebelRandom, hebelWege, save, sum, ways } from './logic.js';
 import { petArt } from './things.js';
-const sum = a => a.reduce((x, y) => x + y, 0);
 /** Ein Brett, links oben bei x,y. Länge v in Einheiten zu u. */
 const board = (c, v, x, y, u, h, label, rot = 0) => { c.save(); c.translate(x, y); c.rotate(rot); box(c, 1, 0, v * u - 2, h, Math.min(7, h / 3), ROD[v], Math.max(2, h * .09)); for (let i = 1; i < v; i++) path(c, 1.5, 'rgba(36,64,90,.35)', [i * u, h * .2], [i * u, h * .8]); if (label) { const f = Math.min(h * .8, u * v * .7); dot(c, v * u / 2, h / 2, f * .62, PAPER); num(c, v, v * u / 2, h / 2, f); } c.restore(); };
 const meadow = (c, y) => { sky(c, '#6fc8f2', '#e6f6e0', y); for (const [x, r] of [[.1, .3], [.55, .42], [.95, .3]]) oval(c, G.W * x, y, G.W * r, y * .22, '#b9e0a0'); spr(c, 'cloud', (G.T * 7 + G.W * .6) % (G.W + 240) - 120, y * .3, .8); c.fillStyle = '#a4db7d'; c.fillRect(0, y, G.W, G.H); };
@@ -25,8 +24,8 @@ export class Bach extends Task {
   geo() { const h = G.H - this.trayH, n = this.q.n, bank = clamp(G.W * .17, 62, 190), u = Math.min((G.W - 2 * bank) / n, h * .22, 84), x = G.W / 2 - n * u / 2, y = h * (G.W > G.H ? .72 : .62); return { h, n, u, x, y, t: clamp(u * .5, 20, 34) }; }
   tools() { const m = Math.max(...this.q.sizes); return this.tiles(this.q.sizes.map(v => ({ id: 'b' + v, act: () => this.lay(v), draw: (c, w, h) => { const u = Math.min((w - 14) / m, 30), t = clamp(u, 16, 30); board(c, v, -v * u / 2, -t / 2, u, t, this.label); } }))); }
   lay(v) {
-    if (this.drop) return; const rest = this.q.n - sum(this.laid); sfx.pick(); if (v > rest) { this.drop = { v, at: this.q.n - rest, t: 0 }; this.misses++; this.mood = 'sad'; return; }
-    this.laid.push(v); sfx.rod(v / 10); this.pop = 1; if (v === rest) this.full();
+    if (this.drop) return; const t = this.judge([...this.laid, v]); sfx.pick(); if (t.diff > 0) { this.drop = { v, at: sum(this.laid), t: 0 }; this.misses++; this.mood = 'sad'; return; }
+    this.laid.push(v); sfx.rod(v / 10); this.pop = 1; if (t.ok) this.full();
   }
   full() { const g = this.geo(); this.win(G.W / 2, g.y - 30); }
   down(X, Y) { if (this.busy || this.drop) return; const g = this.geo(); if (Y < g.y - 30 || Y > g.y + g.t + 30) return; let x = g.x; for (let i = 0; i < this.laid.length; i++) { const e = x + this.laid[i] * g.u; if (X >= x && X < e) { if (i < this.q.start.length) return sfx.no(); this.laid.splice(i, 1); sfx.boing(); return; } x = e; } }
@@ -53,7 +52,7 @@ export class Hase extends Task {
   down(X, Y) { if (this.busy || this.q.show === 'da') return; const g = this.geo(); if (Math.abs(X - g.cx) < 300 * g.s && Y < g.by + 20 && this.q.show === 'kurz') { this.peek = 2.2; sfx.hop(); } }
   async check() {
     if (this.busy) return; this.busy = true; this.peek = 0; this.out = true; await this.wait(500); const k = Math.min(this.n, this.q.n); for (let i = 0; i < k; i++) { this.fed++; sfx.count(this.fed); await this.wait(k > 5 ? 190 : 280); }
-    await this.wait(350); const g = this.geo(); if (this.n === this.q.n) return this.win(g.cx, g.by - 90 * g.s); this.miss(); await this.wait(1900); this.fed = 0; this.out = false; this.mood = 'smile'; this.busy = false; this.idle = 0; if (this.q.show === 'kurz') this.peek = 2.6;
+    await this.wait(350); const g = this.geo(); if (this.judge(this.n).ok) return this.win(g.cx, g.by - 90 * g.s); this.miss(); await this.wait(1900); this.fed = 0; this.out = false; this.mood = 'smile'; this.busy = false; this.idle = 0; if (this.q.show === 'kurz') this.peek = 2.6;
   }
   update(dt) { this.pop = Math.max(0, (this.pop || 0) - dt * 4); this.peek = Math.max(0, this.peek - dt); const want = this.q.show === 'da' || this.out || this.peek > 0 || this.won ? 1 : 0; this.up = lerp(this.up, want, 1 - Math.exp(-dt * 9)); }
   hint(solve) { return !solve ? this.tool('plus') : this.tool(this.n < this.q.n ? 'plus' : this.n > this.q.n ? 'minus' : 'ok'); }
@@ -83,7 +82,7 @@ export class Floss extends Raft {
   add(v) { if (sum(this.r) + v > 12 || this.r.length > 9) return sfx.no(); this.r.push(v); sfx.count(sum(this.r)); this.still = 0; if (this.live && sum(this.r) > sum(this.q.left) && !this.over) { this.over = true; this.misses++; } }
   place(list, side, i) { const g = this.raft(), cols = this.q.blocks ? 3 : 3, s = Math.min(g.w / (cols * 64), (g.y - G.top - 30) / 330), r = Math.floor(i / cols), n = Math.min(cols, list.length - r * cols); let up = 0; if (this.q.blocks) { for (let j = i % cols; j < i; j += cols) up += 46 * s * (.55 + list[j] * .11) + 2; } else up = r * 52 * s; return [side * g.w * .52 + (i % cols - (Math.min(cols, this.q.blocks ? Math.min(cols, list.length) : n) - 1) / 2) * 62 * s, -up, s]; }
   down(X, Y) { if (this.busy) return; const g = this.raft(); for (let i = this.r.length - 1; i >= 0; i--) { const [x, y, s] = this.place(this.r, 1, i); if (Math.abs(X - g.x - x) < Math.max(24, 30 * s) && Y < g.y + y + 12 && Y > g.y + y - 62 * s) { if (i < this.q.start.length) return sfx.no(); this.r.splice(i, 1); sfx.boing(); this.still = 0; return; } } }
-  get diff() { return sum(this.r) - sum(this.q.left); }
+  get diff() { return this.judge(this.r).diff; }
   async check() { if (this.busy) return; this.busy = true; this.test = true; await this.wait(1100); if (!this.diff) { const g = this.raft(); return this.win(g.x, g.y - 60); } await this.fail(); this.test = false; }
   update(dt) { const show = this.live || this.test, t = show ? clamp(this.diff * .055, -.2, .2) : 0; this.lean = lerp(this.lean || 0, t + Math.sin(G.T * 1.2) * .006, 1 - Math.exp(-dt * 5)); if (this.live && !this.busy && !this.diff && (this.still += dt) > .8) { const g = this.raft(); this.win(g.x, g.y - 60); } }
   hint(solve) { const s = this.q.sizes, d = -this.diff; if (!solve) return this.tool('v' + s[Math.floor(G.T / 3) % s.length]); if (!d) return this.tool('ok') || { x: G.W / 2, y: this.trayH ? G.H - this.trayH - 20 : 0 }; const v = s.filter(v => canFill(d - v, s)).sort((a, b) => b - a)[0]; if (v) return this.tool('v' + v); const g = this.raft(), [x, y, k] = this.place(this.r, 1, this.r.length - 1); return { x: g.x + x, y: g.y + y - 20 * k }; }
@@ -107,10 +106,9 @@ export class Bruecken extends Bach {
     this.won = G.T; this.mood = 'joy'; sfx.win(); burst(G.W / 2, G.H * .4, 40, { v: 420 }); await this.wait(2600); const gold = F.n === 4 && !F.done; if (F.n < 5) { F.n++; F.list = []; } if (gold) F.done = true; save(); this.done(gold ? 'gold' : null);
   }
   cell(i) { const n = ways(this.q.n), left = this.btnR() * 2 + 24 + G.left, W = G.W - left - 14, cols = G.W > G.H ? Math.min(8, n) : Math.min(n > 8 ? 4 : 2, n), cw = Math.min(W / cols, 190), rows = Math.ceil(n / cols), ch = Math.min(40, (this.geo().y - 100) / rows), x = left + (i % cols) * cw, y = G.top + 16 + Math.floor(i / cols) * ch; return [x, y, cw - 8, ch - 8]; }
-  hint(solve) { const s = this.q.sizes, rest = this.q.n - sum(this.laid); if (!solve) return super.hint(false); for (const all of allBridges(this.q.n)) if (!this.F.list.includes(bridgeKey(all)) && all.length > this.laid.length && this.laid.every((v, i) => v === all[i])) return this.tool('b' + all[this.laid.length]); return rest && this.laid.length ? (g => ({ x: g.x + (sum(this.laid) - .5) * g.u, y: g.y + g.t / 2 }))(this.geo()) : this.tool('b' + s[0]); }
+  hint(solve) { const s = this.q.sizes, rest = this.q.n - sum(this.laid); if (!solve) return super.hint(false); for (const all of fills(this.q.n, s)) if (!this.F.list.includes(bridgeKey(all)) && all.length > this.laid.length && this.laid.every((v, i) => v === all[i])) return this.tool('b' + all[this.laid.length]); return rest && this.laid.length ? (g => ({ x: g.x + (sum(this.laid) - .5) * g.u, y: g.y + g.t / 2 }))(this.geo()) : this.tool('b' + s[0]); }
   draw(c) { this.scene(c); this.friends(c); this.tray(c); if (this.mark) this.mark.t = Math.max(0, this.mark.t - .016); for (let i = 0; i < ways(this.q.n); i++) { const [x, y, w, h] = this.cell(i), b = this.F.list[i], j = this.mark?.i === i ? this.mark.t : 0; c.save(); c.translate(x + (this.mark?.old ? Math.sin(j * 30) * 6 * j : 0), y - (this.mark?.old ? 0 : j * 6)); box(c, 0, 0, w, h, 8, b ? '#fff4dc' : 'rgba(255,255,255,.45)', b ? 2.5 : 2); if (b) { let at = 5; const u = (w - 10) / this.q.n; for (const v of b.split('').map(Number)) { board(c, v, at, 5, u, h - 10); at += v * u; } } c.restore(); } }
 }
-const allBridges = n => n ? Array.from({ length: n }, (_, i) => i + 1).flatMap(v => allBridges(n - v).map(r => [v, ...r])) : [[]];
 
 /* ---------- Entdeckerort Floß: Weit außen zählt ein Frosch mehr ---------- */
 export class Hebel extends Raft {
@@ -118,10 +116,10 @@ export class Hebel extends Raft {
   tools() { return []; }
   seat(d) { return d * this.raft().w / 4.5; }
   down(X) { if (this.busy) return; const g = this.raft(), d = Math.round((X - g.x) / (g.w / 4.5)); if (d < 1 || d > 4) return; if (this.on.includes(d)) { this.on = this.on.filter(v => v !== d); sfx.boing(); } else { if (this.on.length >= this.q.k) this.on.shift(); this.on.push(d); sfx.count(d * 2); this.tries++; } this.still = 0; }
-  get diff() { return this.on.length < this.q.k ? torque(this.on) - torque(this.q.left) : torque(this.on) - torque(this.q.left); }
-  update(dt) { this.lean = lerp(this.lean || 0, clamp(this.diff * .045, -.2, .2) + Math.sin(G.T * 1.2) * .005, 1 - Math.exp(-dt * 5)); if (!this.busy && !this.diff && (this.still += dt) > .9) this.balanced(); }
+  get diff() { return this.judge(this.on).diff; }
+  update(dt) { this.lean = lerp(this.lean || 0, clamp(this.diff * .045, -.2, .2) + Math.sin(G.T * 1.2) * .005, 1 - Math.exp(-dt * 5)); if (!this.busy && this.judge(this.on).ok && (this.still += dt) > .9) this.balanced(); }
   async balanced() { this.busy = true; this.won = G.T; this.mood = 'joy'; sfx.win(); const g = this.raft(), F = this.F; burst(g.x, g.y - 60, 30, { v: 360 }); G.P.first.hebel = 1; F.i++; const gold = F.i >= HEBEL.length && !F.done; if (gold) F.done = true; save(); await this.wait(2400); if (gold) return this.done('gold'); if (F.i < HEBEL.length) { this.q = HEBEL[F.i]; this.on = []; this.won = null; this.mood = 'smile'; this.busy = false; this.still = 0; this.idle = 0; this.tries = 0; } else this.done(null); }
-  hint(solve) { const g = this.raft(); if (!solve && this.tries < 6) return { x: g.x + this.seat(1 + Math.floor(G.T / 2) % 4), y: g.y - 20 }; const bad = this.on.find(d => !this.q.sol.includes(d)), d = bad ?? this.q.sol.find(d => !this.on.includes(d)); return d ? { x: g.x + this.seat(d), y: g.y - 20 } : null; }
+  hint(solve) { const g = this.raft(); if (!solve && this.tries < 6) return { x: g.x + this.seat(1 + Math.floor(G.T / 2) % 4), y: g.y - 20 }; const ways = hebelWege(this.q), sol = ways.find(s => this.on.every(d => s.includes(d))) || ways[0], d = this.on.find(d => !sol.includes(d)) ?? sol.find(d => !this.on.includes(d)); return d ? { x: g.x + this.seat(d), y: g.y - 20 } : null; }
   draw(c) {
     this.water(c); const g = this.raft(), s = Math.min(g.w / 4.5 / 88, .62);
     this.deck(c, () => { for (const a of [-1, 1]) for (let d = 1; d <= 4; d++) { const x = a * this.seat(d); if (a > 0) { c.globalAlpha = this.on.includes(d) ? 0 : .55 + Math.sin(G.T * 3) * .15; oval(c, x, -8, g.w / 11, 9, PAPER); c.globalAlpha = 1; } for (let i = 0; i < d; i++) dot(c, x + (i - (d - 1) / 2) * Math.min(9, g.w / 32), 38, Math.min(4, g.w / 70), PAPER, 1.5); }

@@ -42,8 +42,8 @@ export class Cargo extends Puzzle {
       for (const k of ['z', 'e']) while (this.quay[k]) { const a = this.quayAt(k, this.quay[k] - 1); this.quay[k]--; this.deck[k]++; sfx.pick(); this.send(k, a, this.deckAt(k, this.deck[k] - 1), () => this.land()); await this.wait(k === 'z' ? 480 : 300); while (this.fly.length) await this.wait(60); }
       await this.wait(500);
     }
-    const have = t.kind === 'join' ? this.total(this.sign) : t.kind === 'give' ? this.total(this.quay) : this.total(), want = t.kind === 'give' ? t.b : t.goal;
-    if (have !== want) { this.miss(); this.more = have < want ? 1 : -1; this.tilt = .05 * (have > want ? 1 : -1); await this.wait(1100); this.tilt = 0; this.mood = 'smile'; this.busy = false; this.idle = 0; return; }
+    const { ok, diff } = this.judge(t.kind === 'join' ? this.sign : t.kind === 'give' ? this.quay : this.deck);
+    if (!ok) { this.miss(); this.tilt = .05 * Math.sign(diff); await this.wait(1100); this.tilt = 0; this.mood = 'smile'; this.busy = false; this.idle = 0; return; }
     this.won = G.T; this.mood = 'joy'; this.solvedNow(); sfx.win(); burst(G.W / 2, G.H * .3, 30, { v: 380 });
     const [z, e] = split(t.goal); this.card = t.kind === 'join' ? `${t.a} + ${t.b} = ${t.goal}` : t.kind === 'give' ? `${t.a} − ${t.b} = ${t.goal}` : e ? `${z * 10} + ${e} = ${t.goal}` : `${t.goal}`;
     await this.wait(2700); this.done('cargo');

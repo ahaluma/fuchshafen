@@ -19,4 +19,9 @@ for(let i=0;i<4&&!(await E(()=>T.G.P.bag.rainbow));i++){await walk(390,.78);awai
 ok(await E(()=>T.G.P.bag.rainbow===1),'kein Regenbogen');await walk(1010,.78);await until(()=>!T.G.wipe);ok(await play(25000),'Hebel');await unpack('gold2');ok(await E(()=>T.G.P.bag.swing===1),'keine Schaukel');await W(200);await snap('insel');
 await pg.reload();await until(()=>window.T);ok(await E(()=>{const P=T.store.P;return P.bag.rainbow&&P.bag.swing&&P.bag.mushroom&&P.found.bach.done&&P.found.hebel.done}),'Speicher');
 ok(await pg.isVisible('#name'),'ohne Profil kein Formular');await E(()=>{document.getElementById('parents').hidden=true;T.G.P=T.store.P;T.fin=null;T.G.scene=new T.WORK.bruecken(r=>{T.fin=r||'null'})});await snap('bruecken5');ok(await play(40000),'Brücken 5');await E(()=>{T.fin=null;T.G.scene=new T.WORK.hebel(r=>{T.fin=r||'null'})});ok(await play(),'Hebel frei');
+// Andere Lösungen als die gebaute: Der Prüfer muss sie annehmen, halbe Lösungen nicht
+const seat=async d=>{await tap(await E(d=>{const s=T.G.scene,g=s.raft();return [g.x+s.seat(d),g.y-20]},d));await W(60)};
+await E(()=>{T.fin=null;const s=T.G.scene=new T.WORK.hebel(r=>{T.fin=r||'null'});s.q={left:[4],k:2,sol:[1,3]}});await seat(4);await W(500);ok(await E(()=>!T.G.scene.won),'ein Frosch reicht nicht');
+await E(()=>{T.fin=null;const s=T.G.scene=new T.WORK.hebel(r=>{T.fin=r||'null'});s.q={left:[1,4],k:2,sol:[1,4]}});await seat(2);ok(await E(()=>{const s=T.G.scene,h=s.hint(true);return Math.abs(h.x-s.raft().x-s.seat(3))<1}),'Hand verwirft eigenen Weg');await seat(3);await until(()=>T.fin);
+await E(()=>{T.fin=null;T.G.scene=new T.WORK.floss(r=>{T.fin=r||'null'},{left:[5,4],start:[2],sizes:[1,2,3,4,5],blocks:true,live:false,sol:[2,5,2]})});for(const id of ['v3','v1','v3','ok']){await tap(await E(id=>T.G.scene.tool(id),id));await W(60)}await until(()=>T.fin);
 console.log(w,'igel fertig');await b.close();srv.close()})().catch(e=>{console.log(w,e.message.slice(0,500));process.exit(1)});

@@ -2,7 +2,7 @@
 import { FONT, rr, spr } from './art.js';
 import { sfx } from './audio.js';
 import { finish, giveUp, pick } from './lernen.js';
-import { save, unlike } from './logic.js';
+import { pruefe, save, unlike } from './logic.js';
 export const INK = '#24405a', PAPER = '#fffaf0', TAU = Math.PI * 2;
 export const G = { W: 0, H: 0, T: 0, top: 0, bottom: 0, left: 0, right: 0, scene: null, P: null, wipe: null };
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
@@ -53,6 +53,8 @@ export class Puzzle extends Scene {
   constructor(kind, done) { super(); this.kind = kind; this.done = done; this.misses = 0; this.shown = false; this.busy = false; this.mood = 'smile'; }
   /** Holt die nächste Aufgabe auf der Stufe, die Lernstand und Wiederholungen vorgeben. */
   task(make, given) { this.t0 = Date.now(); const p = pick(G.P, this.kind, this.t0); this.level = p.l; this.review = p.review; return given || unlike(G.P[this.kind], () => make(p.l)); }
+  /** Ob eine Antwort stimmt, entscheidet allein der Prüfer, nie der Vergleich mit der gebauten Lösung. */
+  judge(answer) { return pruefe(this.kind, this.q, answer); }
   result() { return { l: this.level, review: this.review, misses: this.misses, shown: this.shown, sec: Math.min(600, (Date.now() - this.t0) / 1000) }; }
   solvedNow() { G.P.first[this.kind] = 1; finish(G.P, this.kind, this.result(), Date.now()); save(); }
   quit() { if (this.level !== undefined && !this.won) { giveUp(G.P, this.kind, this.result(), Date.now()); save(); } this.done(null); }

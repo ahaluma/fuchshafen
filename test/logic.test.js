@@ -30,3 +30,19 @@ test('Abbrechen zählt erst nach zwei Fehlversuchen', () => { const P = kid(7, 2
 test('Der Vorschlag passt zum Kind und wechselt ab', () => { assert.equal(S.suggestIsle(kid(4), T0), 'igel'); assert.equal(S.suggestIsle(kid(8, 3), T0), 'cargo'); const P = kid(4), seen = new Set(); for (let i = 0; i < 9; i++) { const k = S.suggest(P, T0); seen.add(k); run(P, k, 1); } assert.deepEqual([...seen].sort(), ['bach', 'floss', 'hase']); });
 test('Profil und Spielverlauf überstehen das Speichern', () => { const P = kid(7, 2); run(P, 'cargo', 0); const Q = L.clean(JSON.parse(JSON.stringify(P))); assert.deepEqual(Q.profile, P.profile); assert.deepEqual(Q.hist, P.hist); assert.deepEqual(Q.due, P.due); });
 test('Aus dem ersten Probestück wird der am weitesten gespielte Platz übernommen', () => { const P = L.fromOld({ slots: [{ cargo: { solved: 2 } }, { cargo: { solved: 9, l: 3 }, bag: { loco: 1 } }, null] }); assert.equal(P.cargo.solved, 9); assert.equal(P.bag.loco, 1); assert.equal(P.scarf, 1); assert.equal(P.profile, null); });
+
+/* ---------- Aufgaben rückwärts bauen und unabhängig prüfen ---------- */
+const MAKE = { cargo: L.cargo, cubes: L.cubes, bach: L.bach, hase: L.hase, floss: L.floss, hebel: (l, r) => L.hebelRandom(r) };
+const each = (n, f) => { for (const k in MAKE) for (let l = 0; l < 5; l++) { const r = rng(101 + l); for (let i = 0; i < n; i++) f(k, l, MAKE[k](l, r)); } };
+test('Jede Aufgabe bringt ihre Lösung mit, und der Prüfer nimmt sie an', () => each(3000, (k, l, q) => { assert.ok(L.pruefe(k, q, q.sol).ok, JSON.stringify([k, l, q])); const s = { bach: 1, floss: 1 }[k]; if (s) { assert.deepEqual(q.sol.slice(0, q.start.length), q.start); assert.ok(q.sol.slice(q.start.length).every(v => q.sizes.includes(v))); assert.ok(q.sol.length > q.start.length); } if (k === 'floss') assert.ok(q.sol.length <= 10 && L.sum(q.sol) <= 12); }));
+test('Der Prüfer braucht die gebaute Lösung nicht', () => each(300, (k, l, q) => { const { sol, ...bare } = q; assert.ok(L.pruefe(k, bare, sol).ok); }));
+test('Der Prüfer nimmt genau die richtigen Antworten an, auch andere als die gebaute', () => { let other = 0;
+  each(150, (k, l, q) => { const seen = JSON.stringify(q.sol), check = (a, want) => { assert.equal(L.pruefe(k, q, a).ok, want, JSON.stringify([k, q, a])); if (want && JSON.stringify(a) !== seen) other++; };
+    if (k === 'cargo') { const want = { fill: q.goal, join: q.a + q.b, give: q.b }[q.kind]; for (let z = 0; z < 10; z++) for (let e = 0; e < 20; e++) check({ z, e }, z * 10 + e === want); }
+    if (k === 'hase') for (let n = 0; n <= 10; n++) check(n, n === q.n);
+    if (k === 'bach' || k === 'floss') { const goal = k === 'bach' ? q.n : L.sum(q.left), rest = goal - L.sum(q.start); for (let d = -1; d <= 1; d++) if (rest + d > 0) for (const a of L.fills(rest + d, q.sizes).slice(0, 40)) check([...q.start, ...a], d === 0); }
+    if (k === 'cubes') q.h.forEach((row, y) => row.forEach((_, x) => { for (const d of [-1, 1]) { const h = q.h.map(r => [...r]); h[y][x] += d; check(h, false); } }));
+    if (k === 'hebel') { for (let d = 1; d <= 4; d++) check([d], false); for (let a = 1; a <= 4; a++) for (let b = 1; b <= 4; b++) check([a, b], a !== b && a + b === L.sum(q.left)); } });
+  assert.ok(other > 100); });
+test('Die Hand kennt jeden Weg am Hebel', () => { assert.deepEqual(L.hebelWege({ left: [1, 4], k: 2 }), [[1, 4], [2, 3]]); for (const q of L.HEBEL) assert.ok(L.hebelWege(q).length); });
+test('Die Aufgaben bleiben abwechslungsreich', () => { for (const k in MAKE) for (let l = 0; l < 5; l++) { const r = rng(9 + l), s = new Set(); for (let i = 0; i < 400; i++) { const { sol, ...q } = MAKE[k](l, r); s.add(JSON.stringify(q)); } assert.ok(s.size >= (l ? 4 : 3), `${k} ${l} ${s.size}`); } });

@@ -2,7 +2,7 @@
 import { drawFox, spr } from './art.js';
 import { sfx } from './audio.js';
 import { G, INK, PAPER, Puzzle, box, burst, clamp, lerp, look, okBtn, path, sky, text } from './core.js';
-import { cubes, same, turned } from './logic.js';
+import { cubes, turned } from './logic.js';
 import { cubesArt, iso, pickCube, planArt } from './things.js';
 export class Cubes extends Puzzle {
   constructor(done, task) { super('cubes', done); this.q = this.task(cubes, task); this.h = this.q.h.map(r => r.map(() => 0)); this.tool = 'plus'; this.marks = null; this.roof = 0; this.wob = 0; }
@@ -20,7 +20,7 @@ export class Cubes extends Puzzle {
   }
   async check() {
     if (this.busy) return; const q = this.q; this.busy = true;
-    if (!same(this.h, q.h)) { this.miss(); this.wob = 1; const two = this.misses >= 2; this.marks = (x, y) => this.h[y][x] === q.h[y][x] ? (this.h[y][x] ? 'ok' : null) : two ? (this.h[y][x] < q.h[y][x] ? 'auf' : 'ab') : null; await this.wait(1100); this.mood = 'smile'; this.busy = false; this.idle = 0; return; }
+    if (!this.judge(this.h).ok) { this.miss(); this.wob = 1; const two = this.misses >= 2; this.marks = (x, y) => this.h[y][x] === q.h[y][x] ? (this.h[y][x] ? 'ok' : null) : two ? (this.h[y][x] < q.h[y][x] ? 'auf' : 'ab') : null; await this.wait(1100); this.mood = 'smile'; this.busy = false; this.idle = 0; return; }
     this.marks = null; this.won = G.T; this.mood = 'joy'; G.P.homes = [...G.P.homes, q.h].slice(-4); this.solvedNow(); sfx.win(); const g = this.geo(); burst(g.x, g.y - g.a, 34, { v: 380 }); await this.wait(2600); this.done('cubes');
   }
   update(dt) { this.wob = Math.max(0, this.wob - dt); if (this.won) this.roof = Math.min(1, this.roof + dt * 2); }
