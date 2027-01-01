@@ -2,7 +2,7 @@
 import { ROD, drawFox, num, spr } from './art.js';
 import { sfx } from './audio.js';
 import { G, INK, PAPER, box, burst, clamp, dot, ease, lerp, look, okBtn, oval, path, poly, sky, text, waves } from './core.js';
-import { HEBEL, bach, bridgeKey, canFill, fills, floss, hase, hebelRandom, hebelWege, save, sum, ways } from './logic.js';
+import { HEBEL, MACH, bach, bridgeKey, canFill, fills, floss, hase, hebelRandom, hebelWege, save, sum, ways } from './logic.js';
 import { Task, meadow } from './task.js';
 import { petArt } from './things.js';
 /** Ein Brett, links oben bei x,y. Länge v in Einheiten zu u. */
@@ -34,7 +34,7 @@ export class Bach extends Task {
 
 /* ---------- Kaninchen: für jedes genau eine Möhre ---------- */
 export class Hase extends Task {
-  constructor(done, task) { super('hase', done, hase, task); this.n = this.q.start; this.up = this.q.show === 'da' ? 1 : this.q.show === 'kurz' ? 1 : 0; this.fed = 0; this.peek = this.q.show === 'kurz' ? 3.2 : 0; }
+  constructor(done, task, kind = 'hase', make = hase) { super(kind, done, make, task); this.min = this.q.start ?? 0; this.n = this.q.da ?? this.q.start; this.up = this.q.show === 'da' ? 1 : this.q.show === 'kurz' ? 1 : 0; this.fed = 0; this.peek = this.q.show === 'kurz' ? 3.2 : 0; }
   geo() {
     // Handy quer: Kaninchen groß oben, Möhrenkiste darunter
     if (G.phone) { const h = G.H - this.trayH, n = this.q.n, cols = Math.min(5, n), rows = Math.ceil(n / 5), by = h * .62; return { h, wide: false, s: Math.min((G.W - 30) / (cols * 118), (by - 14) / (rows * 128 + 46), .95), cols, rows, cx: G.W / 2, by, kx: G.W / 2, ky: h - 12, ks: clamp(h * .29 / 84, .5, 1.3) }; }
@@ -42,7 +42,7 @@ export class Hase extends Task {
   }
   spot(i) { const g = this.geo(), r = Math.floor(i / 5), inRow = Math.min(5, this.q.n - r * 5); return [g.cx + (i % 5 - (inRow - 1) / 2) * 118 * g.s, g.by - (g.rows - 1 - r) * 128 * g.s]; }
   slot(i) { const g = this.geo(); return [g.kx + (i % 5 - 2) * 32 * g.ks, g.ky - (i < 5 ? 46 : 8) * g.ks]; }
-  tools() { return this.tiles([{ id: 'plus', act: () => this.add(), draw: (c, w, h) => { spr(c, 'carrot', 0, h * .34, Math.min(w, h) / 62 * .8); } }, { id: 'minus', act: () => { if (this.n > this.q.start) { this.n--; sfx.boing(); } else sfx.no(); }, draw: (c, w, h) => { const k = Math.min(w, h) / 62 * .55; spr(c, 'carrot', -w * .14, h * .28, k, { alpha: .8 }); path(c, 7, INK, [w * .1, 0], [w * .32, 0]); } }], () => this.check()); }
+  tools() { return this.tiles([{ id: 'plus', act: () => this.add(), draw: (c, w, h) => { spr(c, 'carrot', 0, h * .34, Math.min(w, h) / 62 * .8); } }, { id: 'minus', act: () => { if (this.n > this.min) { this.n--; sfx.boing(); } else sfx.no(); }, draw: (c, w, h) => { const k = Math.min(w, h) / 62 * .55; spr(c, 'carrot', -w * .14, h * .28, k, { alpha: .8 }); path(c, 7, INK, [w * .1, 0], [w * .32, 0]); } }], () => this.check()); }
   add() { if (this.n >= 10) return sfx.no(); this.n++; sfx.count(this.n); this.pop = 1; }
   down(X, Y) { if (this.busy || this.q.show === 'da') return; const g = this.geo(); if (Math.abs(X - g.cx) < 300 * g.s && Y < g.by + 20 && this.q.show === 'kurz') { this.peek = 2.2; sfx.hop(); } }
   async check() {
@@ -54,11 +54,22 @@ export class Hase extends Task {
   draw(c) {
     const g = this.geo(), { s } = g; meadow(c, g.h * (g.wide ? .42 : .2));
     for (let i = 0; i < this.q.n; i++) { const hidden = this.q.show === 'zahl' && !this.out && !this.won; if (hidden) break; const [x, y] = this.spot(i), fed = i < this.fed; if (this.q.show !== 'da') oval(c, x, y, 52 * s, 15 * s, '#6b4a30'); c.save(); c.beginPath(); c.rect(x - 80 * s, y - 170 * s, 160 * s, 172 * s); c.clip(); const m = this.fed && !fed && this.mood === 'sad' ? 'sad' : fed ? 'joy' : 'smile'; spr(c, 'bunny-' + m, x, y + (1 - this.up) * 168 * s - (fed ? Math.abs(Math.sin(G.T * 8 + i)) * 8 * s : 0), s * .92); if (fed) spr(c, 'carrot', x + 34 * s, y - 4 * s, s * .9); c.restore(); }
-    if (this.q.show === 'zahl' && !this.out && !this.won) { const k = clamp(s * 1.5, .7, 1.3), y = g.by; oval(c, g.cx, y, 150 * k, 78 * k, '#8fcb68'); oval(c, g.cx, y - 4 * k, 42 * k, 36 * k, '#6b4a30'); c.fillStyle = '#a4db7d'; c.fillRect(g.cx - 160 * k, y, 320 * k, 82 * k); path(c, 9 * k, '#a0744b', [g.cx + 96 * k, y], [g.cx + 96 * k, y - 90 * k]); box(c, g.cx + 56 * k, y - 150 * k, 80 * k, 74 * k, 12, PAPER, 4); text(c, this.q.n, g.cx + 96 * k, y - 113 * k, 54 * k); spr(c, 'bunny-smile', g.cx, y + 2, .4 * k); }
+    if (this.q.show === 'zahl' && !this.out && !this.won) { const k = clamp(s * 1.5, .7, 1.3), y = g.by; oval(c, g.cx, y, 150 * k, 78 * k, '#8fcb68'); oval(c, g.cx, y - 4 * k, 42 * k, 36 * k, '#6b4a30'); c.fillStyle = '#a4db7d'; c.fillRect(g.cx - 160 * k, y, 320 * k, 82 * k); path(c, 9 * k, '#a0744b', [g.cx + 96 * k, y], [g.cx + 96 * k, y - 90 * k]); box(c, g.cx + 56 * k, y - 150 * k, 80 * k, 74 * k, 12, PAPER, 4); if (this.q.teile) text(c, this.q.teile.join('+'), g.cx + 96 * k, y - 113 * k, 36 * k); else text(c, this.q.n, g.cx + 96 * k, y - 113 * k, 54 * k); spr(c, 'bunny-smile', g.cx, y + 2, .4 * k); }
     // Kiste mit zehn Fächern: Fünf sind auf einen Blick zu sehen
     const k = g.ks, kx = g.kx, ky = g.ky, left = this.n - this.fed; box(c, kx - 86 * k, ky - 84 * k, 172 * k, 84 * k, 10, '#dba466', 4); for (let i = 0; i < 10; i++) { const [x, y] = this.slot(i); box(c, x - 14 * k, y - 32 * k, 28 * k, 34 * k, 6, '#f6dcb4', 2); if (i < left) spr(c, 'carrot', x, y + 2 * k, k * .72 * (i === left - 1 ? 1 + this.pop * .3 : 1)); }
     const hx = g.wide ? kx + 128 * k : kx + 128 * k; petArt(c, 'igel', this.mood, Math.min(hx, G.W - 36), ky - this.hop(), .62 * k); if (!g.wide) drawFox(c, look(G.P), this.won ? 'joy' : 'smile', Math.max(36, kx - 128 * k), ky - this.hop(1), .6 * k);
     this.tray(c); if (this.won) { const p = this.panel(), y = p.y + p.h / 2; spr(c, 'carrot', p.cx - 34, y + 24, 1.1); text(c, this.q.n, p.cx + 26, y, 50); }
+  }
+}
+
+/* ---------- Stimmt das? Der Igel hat schon Möhren geholt ---------- */
+export class Stimmt extends Hase {
+  constructor(done, task) { super(done, task, 'stimmt', MACH.stimmt); }
+  /** Ohne Lösung zeigt die Hand nur, was möglich ist: eine dazu, eine weg oder der Haken. */
+  hint(solve) { return solve ? super.hint(true) : this.tool(['ok', 'plus', 'minus'][Math.floor(G.T / 2) % 3]); }
+  draw(c) {
+    super.draw(c); if (this.busy || this.won || this.mood === 'sad') return; const g = this.geo(), k = clamp(g.ks, .7, 1), x = Math.min(g.kx + 128 * g.ks, G.W - 36), y = g.ky - 84 * .62 * g.ks - 22 * k + Math.sin(G.T * 2) * 3, X = Math.min(x, G.W - 42 * k);
+    poly(c, PAPER, 3, [X - 8 * k, y - 4], [X + 8 * k, y - 4], [x, y + 12 * k]); box(c, X - 38 * k, y - 42 * k, 76 * k, 40 * k, 12, PAPER, 3); path(c, 6 * k, '#35b36b', [X - 26 * k, y - 22 * k], [X - 18 * k, y - 13 * k], [X - 4 * k, y - 31 * k]); text(c, '?', X + 19 * k, y - 22 * k, 32 * k);
   }
 }
 

@@ -5,14 +5,14 @@ Mathe-Spielinseln für Kinder von 4 bis 10 Jahren. Jede Insel ist fast ein eigen
 | Insel | Worum es geht |
 | --- | --- |
 | Heimatinsel | Zuhause des Fuchses, ohne Aufgaben: Haus, Boote, Sterne, Freunde und Platz für alle Geschenke |
-| Igelinsel | Bach überbrücken (Zerlegen), Kaninchen füttern (Zählen), Floß (gleich viele), zwei Entdeckerorte für Größere, dazu das Spielhaus: Memory mit dem Igel, Finde das Paar und Seifenblasen |
+| Igelinsel | Bach überbrücken (Zerlegen), Kaninchen füttern (Zählen), Floß (gleich viele), „Stimmt das?“ (prüfen, ob der Igel genau genug Möhren geholt hat), zwei Entdeckerorte für Größere, dazu das Spielhaus: Memory mit dem Igel, Finde das Paar und Seifenblasen |
 | Waldinsel | Ab 4: Sortieren, Glühwürmchen (Mengen auf einen Blick), Vogelbaum (dazu, weg, verdoppeln), Specht (mit den Ohren zählen), Wippe (mehr, weniger, Menge bleibt gleich) |
 | Strandinsel | Ab 4: nach Plan legen (Lage), Treppe (nach Größe ordnen), der Erste bis Zehnte, Glücksbeutel (beste Chance) |
 | Eisinsel | Weg zum Eisladen (Lage, Planen), Eisschollen (Zahlenfolgen), Eisbecher (Reihenfolge, Teil und Ganzes), Maschine (eins mehr, eins weniger, rückwärts denken), ein Entdeckerort: alle Becher mit zwei Kugeln, dazu die Rutsche |
 | Kisteninsel | Schiffe mit dem Kran beladen: Zehner und Einer, Ergänzen |
 | Bauinsel | Würfelhäuser nach Bild oder Zahlenplan: räumliches Denken. Farben zur Auswahl gibt es nur, wenn das Bild verschiedene zeigt, und dann zählen sie auch. Der Hammer nimmt den obersten Block weg |
 | Obstinsel | Beete (Einmaleins), gerecht teilen, Marktstand (Geld), ein Entdeckerort: Welche Reihen gehen auf? |
-| Spiegelinsel | Schmetterling spiegeln, Muster und Zahlenfolgen auf Hüpfsteinen, Formen ins Loch im Weg legen, ein Entdeckerort: Spiegelachsen durch Falten finden |
+| Spiegelinsel | Schmetterling spiegeln, Muster und Zahlenfolgen auf Hüpfsteinen, den Fehler im Muster finden, Formen ins Loch im Weg legen, ein Entdeckerort: Spiegelachsen durch Falten finden |
 
 ## Starten
 
@@ -21,7 +21,7 @@ Mathe-Spielinseln für Kinder von 4 bis 10 Jahren. Jede Insel ist fast ein eigen
 ## Spielsteuerung (`js/lernen.js`)
 
 1. **Start:** Name, Alter und im Grundschulalter (6 bis 10) die Klasse sind Pflicht. Alter und Klasse legen die Startstufe jeder Aufgabe fest. Ein geändertes Profil wirkt nur auf Aufgaben, die noch nicht gespielt wurden.
-2. **Lernstand:** Ohne Fehler geht es eine Stufe hoch, nach dem ersten Stolpern erst nach drei fehlerfreien Aufgaben. Nach zwei Fehlversuchen wird es leichter. Beim Glücksbeutel gibt es je Alter und Klasse eine höchste Stufe (`DECKEL` in `js/lernen.js`): Anteile vergleichen kommt erst ab Klasse 3.
+2. **Lernstand:** Ohne Fehler geht es eine Stufe hoch, nach dem ersten Stolpern erst nach drei fehlerfreien Aufgaben. Nach zwei Fehlversuchen wird es leichter. Für Glücksbeutel, Muster, Fehler im Muster und „Stimmt das?“ gibt es je Alter und Klasse eine höchste Stufe (`DECKEL` in `js/lernen.js`): Anteile vergleichen kommt erst ab Klasse 3, Zahlenfolgen in den Mustern ab Klasse 1. Kommt eine neue Aufgabe ins Spiel, beginnt sie auf der Startstufe des Kindes.
 3. **Spielverlauf:** Die letzten 400 Aufgaben werden gemerkt. Geschaffte Stufen kommen nach 2, 5 und 10 Tagen zur Wiederholung. Die Hand zeigt auf die Aufgabe, die gerade am besten passt. Das Kind darf trotzdem überall hin.
 
 Alle Daten bleiben im Browser des Geräts (`localStorage`, Schlüssel `fuchshafen.v1`).
@@ -63,11 +63,13 @@ Grundlage sind Igels Heimweg (25 Fähigkeiten) und slides&ice. Hier steht, wo je
 | Der Erste, Zweite, Dritte | Ententeich | Paket-Zug | Strandinsel: der Erste bis Zehnte |
 | Links, rechts, nach Plan | Strand | Bauplanbrücke | Strandinsel: Plan, Eisinsel: Weg |
 | Formen, Muster, Spiegeln | Erdhaus, Seerosenteich, Falterwiese | Stein-, Planken-, Schmetterlingsbrücke | Spiegelinsel |
+| Den Fehler im Muster finden | Seerosenteich | Plankenbrücke | Spiegelinsel: Fehler im Muster |
+| Eine fertige Lösung prüfen | Kaninchen, Floß | – | Igelinsel: Stimmt das? (mit Möhren) |
 | Zufall | – | Kugelbrücke | Strandinsel: Glücksbeutel |
 | Memory, Finde das Paar, Seifenblasen | Igels Haus | Spielhaus | Igelinsel: Spielhaus |
 | Rutschen | – | nach jedem Hindernis | Eisinsel: Rutsche |
 
-Noch nicht dabei: den Fehler in einem Muster finden (beide Spiele), „Stimmt das?“, also eine fertige Lösung prüfen (Igels Heimweg), Dinge verwandeln (Farbe und Form), die Uhr, Gewicht und Inhalt (slides&ice). Uhr, Gewicht und Inhalt kommen mit der Bahninsel und der Wasserinsel.
+Noch nicht dabei: Dinge verwandeln (Farbe und Form), die Uhr, Gewicht und Inhalt (slides&ice). Uhr, Gewicht und Inhalt kommen mit der Bahninsel und der Wasserinsel.
 
 Spielhaus und Rutsche (`js/spielhaus.js`) sind Spielen ohne Aufgabe: keine Sterne, kein Lernstand, kein Verlieren. Der Igel passt sich beim Memory an das Kind an (`P.haus.memory`).
 

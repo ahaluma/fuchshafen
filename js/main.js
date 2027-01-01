@@ -12,12 +12,13 @@ import { Glueck, Plan, Platz, Treppe } from './strand.js';
 import { Blick, Maschine, Sortier, Specht, Vogel, Wippe } from './wald.js';
 import { Achsen, Form } from './spiegel.js';
 import { Markt } from './stand.js';
-import { Muster } from './steine.js';
-import { Bach, Bruecken, Floss, Hase, Hebel } from './igel.js';
+import { Fehler, Muster } from './steine.js';
+import { Bach, Bruecken, Floss, Hase, Hebel, Stimmt } from './igel.js';
 import { schenke } from './gift.js';
 import { Heimat } from './heimat.js';
 import { Isle } from './isle.js';
 import { GIFTS, IDS, ISLES, load, save, store } from './logic.js';
+import { setProfile } from './lernen.js';
 import { SeaMap, Shelf, Title } from './map.js';
 import { checkTurn, offline, sideways } from './geraet.js';
 import { openParents } from './parents.js';
@@ -26,7 +27,7 @@ import { setLang } from './texte.js';
 import { Harbor, Houses, Sky } from './sterne.js';
 import { loadGift } from './things.js';
 /** Neue Insel: hier eintragen, dazu ISLES in logic.js, LOOK in isle.js und ART in map.js. */
-const WORK = { cargo: Cargo, cubes: Cubes, bach: Bach, hase: Hase, floss: Floss, bruecken: Bruecken, hebel: Hebel, weg: Weg, zahl: Zahl, eis: Eis, becher: Becher, beet: Beet, teilen: Teilen, markt: Markt, reihen: Reihen, spiegel: Spiegel, muster: Muster, form: Form, achsen: Achsen, sortier: Sortier, blick: Blick, vogel: Vogel, specht: Specht, wippe: Wippe, plan: Plan, treppe: Treppe, platz: Platz, glueck: Glueck, maschine: Maschine, haus: Spielhaus, rutsch: Rutsche };
+const WORK = { cargo: Cargo, cubes: Cubes, bach: Bach, hase: Hase, stimmt: Stimmt, floss: Floss, bruecken: Bruecken, hebel: Hebel, weg: Weg, zahl: Zahl, eis: Eis, becher: Becher, beet: Beet, teilen: Teilen, markt: Markt, reihen: Reihen, spiegel: Spiegel, muster: Muster, fehler: Fehler, form: Form, achsen: Achsen, sortier: Sortier, blick: Blick, vogel: Vogel, specht: Specht, wippe: Wippe, plan: Plan, treppe: Treppe, platz: Platz, glueck: Glueck, maschine: Maschine, haus: Spielhaus, rutsch: Rutsche };
 /** Geschenk eines Entdeckerorts, das gefunden, aber noch nicht in der Tasche ist. */
 const FIND = { bruecken: 'bach', hebel: 'hebel', becher: 'sorten', reihen: 'beete', achsen: 'achsen' }, open = k => { const f = FIND[k], g = f && IDS.map(i => ISLES[i].gold?.[f]).find(Boolean); return f && G.P.found[f].done && !G.P.bag[g] ? g : null; };
 const nav = {
@@ -59,7 +60,7 @@ cv.addEventListener('pointermove', e => { if (e.pointerId === finger) G.scene.on
 cv.addEventListener('pointerup', e => { unlock(); if (e.pointerId === finger) { finger = null; G.scene.onUp(...at(e)); } });
 cv.addEventListener('pointercancel', e => { if (e.pointerId === finger) { finger = null; G.scene.onUp(-999, -999); } });
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 350)); document.addEventListener('gesturestart', e => e.preventDefault()); cv.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('visibilitychange', () => pause(document.hidden));
-load(); setLang(store.lang); G.P = store.P; setSound(store.sound); resize();
+load(); if (store.P.profile) setProfile(store.P, store.P.profile); /* Neue Aufgaben beginnen auf der Stufe des Kindes */ setLang(store.lang); G.P = store.P; setSound(store.sound); resize();
 await loadArt(); await Promise.all([loadFox(look(store.P)), ...GIFTS.map(k => loadGift(k, 1))]);
 G.scene = nav.title(); document.getElementById('wait').remove(); requestAnimationFrame(loop);
 if (!store.P.profile) openProfile(() => nav.enter({ x: G.W / 2, y: G.H / 2 }));

@@ -5,6 +5,7 @@ import { PRUEFER, gebaut, int, pickOf, sum } from './aufgaben.js';
 const ok = d => ({ ok: d === 0, diff: d });
 const ja = b => ({ ok: !!b, diff: b ? 0 : 1 });
 export const mische = (a, r) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = int(r, 0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const clampDa = n => Math.max(1, Math.min(10, n));
 /** Trägt Erzeuger und Prüfer einer Art ein. */
 export const MACH = {};
 const art = (k, build, check) => { PRUEFER[k] = check; MACH[k] = (l, r = Math.random, ...mehr) => gebaut(k, () => build(l, r, ...mehr)); };
@@ -72,6 +73,21 @@ art('muster', (l, r) => {
   const q = l === 3 ? { m: 1, d: [pickOf(r, [2, 3, 4, 5, 10, -2, -3])] } : pickOf(r, [{ m: 2, d: [0] }, { m: 1, d: [3], inc: 2 }, { m: 1, d: [1], inc: 1 }, { m: 1, d: [5, -2] }, { m: 1, d: [2, 4] }]), a = l === 3 ? (q.d[0] < 0 ? int(r, 20, 30) : int(r, 1, 9)) : q.inc ? 1 : int(r, 1, 4), sol = [a]; while (sol.length < 6) { const i = sol.length; sol.push(sol[i - 1] * q.m + q.d[(i - 1) % q.d.length] + (q.inc || 0) * (i - 1)); }
   const gaps = l === 3 ? [int(r, 3, 4), 5] : [4, 5], right = gaps.map(i => sol[i]); return { ...q, zahl: true, seq: sol, missing: gaps, choices: [...new Set([...right, ...mische([right[0] + 1, right[1] - 1, right[1] + 2, right[0] - 1, right[1] + 1].filter(v => v > 0 && !right.includes(v)), r).slice(0, 2)])].sort((a, b) => a - b), sol };
 }, (q, s) => ja(s.length === q.seq.length && s.every((v, i) => q.missing.includes(i) ? q.choices.includes(v) : q.seq[i] === v) && folgt(q, s)));
+/** Mit welchem Wert an Platz i folgt die ganze Reihe wieder ihrem Muster? null: mit keinem. Bilder müssen sich mindestens einmal ganz wiederholen. */
+export function heil(q, i) {
+  const mit = v => q.seq.map((w, j) => j === i ? v : w); if (q.seq[i] === undefined) return null;
+  if (q.zahl) { const v = i ? q.seq[i - 1] * q.m + q.d[(i - 1) % q.d.length] : (q.seq[1] - q.d[0]) / q.m; return v !== q.seq[i] && folgt(q, mit(v)) ? v : null; }
+  for (const v of new Set(q.seq)) if (v !== q.seq[i]) for (let p = 2; p <= q.seq.length / 2; p++) if (mit(v).every((w, j, a) => j < p || w === a[j - p])) return v; return null;
+}
+/** Den Fehler im Muster finden. Zuerst entsteht die richtige Reihe, dann wird genau ein Stein vertauscht. Antwort: der Platz des falschen Steins. */
+art('fehler', (l, r) => {
+  for (;;) {
+    let gut, mehr = {}; if (l < 3) { const [units, n] = [[['AB'], 6], [['AAB', 'ABB'], 7], [['ABC', 'AABB', 'ABAC'], 8]][l], unit = pickOf(r, units), f = mische([0, 1, 2, 3, 4], r); gut = Array.from({ length: n }, (_, i) => 11 * f['ABC'.indexOf(unit[i % unit.length])]); if (l === 0) mehr.fremd = 11 * f[3]; }
+    else { const g = l === 3 ? { m: 1, d: [pickOf(r, [1, 2, 5, 10, -1, -2])] } : pickOf(r, [{ m: 2, d: [0] }, { m: 1, d: [pickOf(r, [3, 4, 6, 7, -3, -4])] }, { m: 1, d: [5, -2] }, { m: 1, d: [2, 4] }]); gut = [g.d[0] < 0 ? int(r, 24, 35) : int(r, 1, g.m > 1 ? 4 : 9)]; while (gut.length < 6) gut.push(gut.at(-1) * g.m + g.d[(gut.length - 1) % g.d.length]); mehr = { ...g, zahl: true }; }
+    const { fremd, ...regel } = mehr, sol = int(r, 1, gut.length - 1), falsch = regel.zahl ? gut[sol] + pickOf(r, [-2, -1, 1, 2]) : fremd ?? pickOf(r, [...new Set(gut)].filter(v => v !== gut[sol])), q = { ...regel, seq: gut.map((v, i) => i === sol ? falsch : v), missing: [], choices: [], sol };
+    if (falsch > 0 || !regel.zahl) if (q.seq.every((_, i) => (heil(q, i) !== null) === (i === sol))) return q;
+  }
+}, (q, i) => ja(heil(q, i) !== null));
 /** Formen mit Zahl der Ecken und rechten Winkeln. */
 export const FORM = { kreis: [0, 0], dreieck: [3, 0], rdreieck: [3, 1], quadrat: [4, 4], rechteck: [4, 4], raute: [4, 0], trapez: [4, 0], fuenfeck: [5, 0], sechseck: [6, 0] };
 export const passt = (w, k) => w.k ? k === w.k : w.ecken !== undefined ? FORM[k][0] === w.ecken : FORM[k][1] > 0;
@@ -91,6 +107,10 @@ const SCHRAEG = Math.atan2(2, 3) * 180 / Math.PI;
 export const ACHSEN = [{ p: [[-.9, -.6], [.9, -.6], [.9, .6], [-.9, .6]], w: [0, SCHRAEG, 60, 90, 120, 180 - SCHRAEG] }, { p: eck(3, 1, -90), w: [0, 30, 60, 90, 120, 150] }, { p: eck(4, 1, 45), w: [0, 20, 45, 70, 90, 110, 135, 160] }];
 /** Liegt die Form nach dem Falten an dieser Linie genau auf sich selbst? */
 export const achse = (p, grad) => { const a = grad * Math.PI / 90, c = Math.cos(a), s = Math.sin(a); return p.every(([x, y]) => p.some(([u, v]) => Math.hypot(u - (x * c + y * s), v - (x * s - y * c)) < .01)); };
+
+/* ---------- Igelinsel: Stimmt das? ---------- */
+/** Der Igel hat schon Möhren geholt (da). Das Kind prüft und ändert nur, wenn es nicht passt. show wie bei den Kaninchen, teile: Auf dem Schild steht eine Rechnung. */
+art('stimmt', (l, r) => { const sol = int(r, ...[[2, 3], [4, 6], [3, 5], [4, 9], [5, 9]][l]), a = int(r, 1, sol - 1), da = clampDa(sol + pickOf(r, l < 3 ? [-1, 0, 1] : [-2, -1, 0, 0, 1, 2])); return { n: sol, da, show: ['da', 'da', 'kurz', 'zahl', 'zahl'][l], ...(l === 4 ? { teile: [a, sol - a] } : {}), sol }; }, (q, n) => ok(n - q.n));
 
 export const NEU = Object.keys(MACH);
 

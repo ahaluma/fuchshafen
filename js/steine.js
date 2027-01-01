@@ -3,20 +3,22 @@ import { num, rr, spr } from './art.js';
 import { sfx } from './audio.js';
 import { G, burst, clamp, neu, size } from './core.js';
 import { Fuchs, near } from './fuchs.js';
+import { heil } from './logic.js';
 import { PICTURES, cut, extent, fills, outline } from './aufgaben-fuchs.js';
 const TAU = Math.PI * 2, INK = '#24405a', COLORS = ['#ff6b5e', '#3f8efc', '#ffd23f', '#58c13c', '#9b6be0'], STONES = ['#ff8f6b', '#6db3f8', '#ffd23f', '#8edb6a', '#c19bf2'];
 
 /* ---------- Hüpfsteine ---------- */
 /** Fehlende Steine einsetzen. Der Fuchs hüpft los, sobald alle liegen. Ein falscher Stein versinkt. */
 export class Steps extends Fuchs {
-  constructor(done, q) {
-    super('muster', done, q); this.stones = this.task.choices.map((v, slot) => ({ v, slot, at: null })); this.down_ = -1; this.L = this.layout(); this.stones.forEach(r => Object.assign(r, this.target(r)));
+  constructor(done, q, kind = 'muster') {
+    super(kind, done, q); this.stones = this.task.choices.map((v, slot) => ({ v, slot, at: null })); this.down_ = -1; this.L = this.layout(); this.stones.forEach(r => Object.assign(r, this.target(r)));
   }
   layout() {
-    const { W, H } = G, s = size(), tall = H > W, n = this.task.seq.length, gap = Math.min(W * (n > 5 ? .7 : .66), 820), gx = (W - gap) / 2, gy = Math.round(H * (tall ? .44 : .46)), pitch = gap / n, r = Math.min(pitch * .43, 56 * s), cw = Math.max(54, Math.min(2 * r + 8, 84)), ch = clamp(H * .13, 52, 78);
+    const { W, H } = G, s = size(), tall = H > W, n = this.task.seq.length, gap = Math.min(W * this.breit(n), 820), gx = (W - gap) / 2, gy = Math.round(H * (tall ? .44 : .46)), pitch = gap / n, r = Math.min(pitch * .43, 56 * s), cw = Math.max(54, Math.min(2 * r + 8, 84)), ch = clamp(H * .13, 52, 78);
     const key = `${W}x${H}`; if (this.bgKey !== key) { this.bgKey = key; this.bg = this.paint(gx, gap, gy); }
     return { s, gap, gx, gy, pitch, r, cw, ch, top: gy + 14 * s, sea: gy + H * .2, ...this.slots(this.task.choices.length, cw, ch) };
   }
+  breit(n) { return n > 5 ? .7 : .66; }
   pos(i) { const { gx, pitch, top } = this.L; return { x: gx + (i + .5) * pitch, y: top }; }
   target(r) { return r.at === null ? this.L.at[r.slot] : this.pos(r.at); }
   /** Nächster Tipp zur Lösung, für den Durchspieltest. */
@@ -168,3 +170,29 @@ export class Shapes extends Fuchs {
 }
 /** Muster: erst Bilder, dann Zahlenfolgen, immer auf Hüpfsteinen. */
 export function Muster(done, q = neu('muster')) { return new (q.zahl ? Steps : Patterns)(done, q); }
+
+/* ---------- Den Fehler im Muster finden ---------- */
+/** Alle Steine liegen schon, einer passt nicht ins Muster. Ein Tipp darauf: Er versinkt, und der richtige taucht auf. */
+export class Fehler extends Steps {
+  constructor(done, q = neu('fehler')) { super(done, q, 'fehler'); this.ab = { i: -1, y: 0, x: 0 }; }
+  breit() { return .76; }
+  drawTray() {}
+  face(...a) { return (this.q.zahl ? Steps : Patterns).prototype.face.apply(this, a); }
+  pos(i) { const p = super.pos(i), b = this.ab; return b && b.i === i ? { x: p.x + b.x, y: p.y + b.y } : p; }
+  punkt(i) { const p = super.pos(i); return { x: p.x, y: p.y + this.L.r * .8 }; }
+  hint() { const i = this.task.seq.findIndex((_, i) => this.judge(i).ok); return i < 0 ? null : this.punkt(i); }
+  zeig() { const all = this.task.seq.map((_, i) => this.punkt(i)), p = this.demo(all, all.find((_, i) => this.judge(i).ok)); return p && [p, p]; }
+  up() {}
+  async down(x, y) {
+    if (this.busy) return; const L = this.L, i = Math.floor((x - L.gx) / L.pitch); if (i < 0 || i >= this.task.seq.length || y < L.top - L.r || y > L.sea + 20) return; this.busy = true; sfx.pick(); const b = this.ab = { i, x: 0, y: 0 };
+    if (!this.judge(i).ok) { this.miss(); sfx.no(); for (let k = 0; k < 40; k++) { b.x = Math.sin(k * .9) * 5 * (1 - k / 40); await this.wait(16); } this.ab = { i: -1, x: 0, y: 0 }; await this.wait(450); this.mood = 'smile'; this.busy = false; this.idle = 0; return; }
+    const tief = L.sea - L.top + 60 * L.s, p = super.pos(i); this.mood = 'joy'; sfx.boing(); for (let k = 0; k <= 22; k++) { b.y = (k / 22) ** 2 * tief; await this.wait(16); } sfx.splash(); burst(p.x, L.sea, 18, { cols: ['#fff', '#bfeaf5'], v: 260 });
+    this.task = { ...this.q, seq: this.q.seq.map((v, j) => j === i ? heil(this.q, i) : v) }; for (let k = 22; k >= 0; k--) { b.y = (k / 22) ** 2 * tief; await this.wait(16); } this.ab = { i: -1, x: 0, y: 0 }; burst(p.x, p.y, 14);
+    for (let j = 0; j < this.task.seq.length; j++) { const p = this.pos(j); sfx.count(j); await this.glide(p.x, p.y + 4, 210, 40 * L.s); } await this.glide(L.gx + L.gap + 36 * L.s, L.gy, 300, 50 * L.s); this.open = true; burst(this.chestX(), L.gy - 40 * L.s, 26); sfx.win(); await this.wait(500); this.finish();
+  }
+  draw(ctx) {
+    super.draw(ctx); if (this.won) return; const x = G.W / 2, y = G.top + 38; rr(ctx, x - 50, y - 28, 100, 56, 16); ctx.fillStyle = '#fffaf0'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); lupe(ctx, x - 20, y - 4, 1); ctx.beginPath(); for (const d of [-1, 1]) { ctx.moveTo(x + 25 - 10 * d, y - 10); ctx.lineTo(x + 25 + 10 * d, y + 10); } ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.strokeStyle = '#e8435a'; ctx.stroke();
+  }
+}
+/** Lupe: Hier ist etwas zu suchen. */
+export const lupe = (ctx, x, y, s) => { ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(x + 8 * s, y + 8 * s); ctx.lineTo(x + 18 * s, y + 18 * s); ctx.lineWidth = 7 * s; ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 11 * s, 0, TAU); ctx.fillStyle = '#d5f3ff'; ctx.fill(); ctx.lineWidth = 4.5 * s; ctx.stroke(); };

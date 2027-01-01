@@ -2,7 +2,7 @@
 import { sfx } from './audio.js';
 import { G, INK, PAPER, box, burst, dot, neu, oval, path, poly, sky, text } from './core.js';
 import { ACHSEN, MACH, achse, passt, save } from './logic.js';
-import { Shapes } from './steine.js';
+import { Shapes, lupe } from './steine.js';
 import { Task } from './task.js';
 const KROETE = 'turtle', BUNT = ['#ff6b5e', '#3f9bea', '#ffc933', '#7ed957', '#a06be0', '#ff9a4d'];
 const wiese = (c, y) => { sky(c, '#a9c8f5', '#f0e6fb', y); for (const [x, r] of [[.15, .32], [.6, .42], [.97, .3]]) oval(c, G.W * x, y, G.W * r, y * .24, '#cbb8ea'); c.fillStyle = '#dccdf2'; c.fillRect(0, y, G.W, G.H); };
@@ -70,6 +70,7 @@ const perle = (c, k, r) => form(c, k ? 'quadrat' : 'kreis', r, k ? '#3f8efc' : '
 export const ORTE_SPIEGEL = {
   spiegel: { art: c => { falter(c, 0, -62, 66, G.T * 1.4); }, zeichen: c => { box(c, -28, -52, 18, 18, 4, '#ff6b9a', 2.5); box(c, 10, -52, 18, 18, 4, '#ff6b9a', 2.5); path(c, 4, '#3f9bea', [0, -62], [0, -24]); } },
   muster: { art: c => { box(c, -92, -18, 184, 20, 10, '#35b0c6', 3); [0, 1, 0, 1].forEach((k, i) => { const x = -66 + i * 44; box(c, x - 19, -50, 38, 46, 8, '#c3d0e4', 3); oval(c, x, -48, 16, 4, '#58b368'); c.save(); c.translate(x, -27); perle(c, k, 12); c.restore(); }); }, zeichen: c => { [0, 1, 0].forEach((k, i) => { c.save(); c.translate(-28 + i * 19, -43); perle(c, k, 9); c.restore(); }); text(c, '?', 30, -43, 24); } },
+  fehler: { art: c => { box(c, -92, -18, 184, 20, 10, '#35b0c6', 3); [0, 1, 1, 1].forEach((k, i) => { const x = -66 + i * 44, w = i === 2 ? Math.sin(G.T * 9) * 2.5 : 0; box(c, x - 19 + w, -50, 38, 46, 8, '#c3d0e4', 3); oval(c, x + w, -48, 16, 4, '#58b368'); c.save(); c.translate(x + w, -27); perle(c, k, 12); c.restore(); }); }, zeichen: c => { lupe(c, -18, -46, .9); path(c, 6, '#e8435a', [12, -53], [30, -35]); path(c, 6, '#e8435a', [30, -53], [12, -35]); } },
   form: { art: c => { box(c, -92, -50, 184, 52, 8, '#fff1d6', 3.5); for (const x of [-56, 56]) path(c, 2.5, 'rgba(120,80,50,.35)', [x, -48], [x, 0]); c.save(); c.translate(0, -24); form(c, 'quadrat', 24, '#7d5238', 3.5); c.restore(); c.save(); c.translate(-50, -78); c.rotate(.15); form(c, 'dreieck', 23, '#8edb6a', 3.5); c.restore(); c.save(); c.translate(48, -78); c.rotate(-.12); form(c, 'quadrat', 24, '#ff8f6b', 3.5); c.restore(); }, zeichen: c => { c.save(); c.translate(-17, -42); form(c, 'dreieck', 14, '#8edb6a', 2.5); c.translate(34, 0); form(c, 'quadrat', 14, '#ff8f6b', 2.5); c.restore(); } },
   achsen: { zeichen: c => { c.save(); c.translate(-10, -79); form(c, 'quadrat', 21, '#ff9ac4', 2.5); path(c, 3, INK, [-22, -22], [22, 22]); c.restore(); text(c, '?', 28, -78, 28); } },
 };

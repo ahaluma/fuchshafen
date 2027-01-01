@@ -14,19 +14,19 @@ export function learn(s, misses, shown, max) {
   return s;
 }
 /** Die letzten vier Aufgaben kommen nicht gleich wieder. */
-export function unlike(s, make) { let t, k; for (let i = 0; i < 30; i++) { t = make(); k = JSON.stringify([t.goal, t.a, t.h, t.n, t.left, t.start, t.k, t.ziel, t.seq, t.cells, t.price, t.form, t.hole, t.list?.map(f => f.k), t.b, t.g, t.d, t.m, t.v, t.p, t.sol]); if (!s.recent.includes(k)) break; } s.recent = [...s.recent, k].slice(-4); return t; }
+export function unlike(s, make) { let t, k; for (let i = 0; i < 30; i++) { t = make(); k = JSON.stringify([t.goal, t.a, t.h, t.n, t.left, t.start, t.k, t.ziel, t.seq, t.cells, t.price, t.form, t.hole, t.list?.map(f => f.k), t.b, t.g, t.d, t.m, t.v, t.p, t.sol, t.da]); if (!s.recent.includes(k)) break; } s.recent = [...s.recent, k].slice(-4); return t; }
 
 /* ---------- Inseln und ihre Geschenke ---------- */
 /** Jede Insel ist ein eigenes Spiel mit eigenen Geschenken. Das letzte ist golden, `set` ergibt zusammen etwas Großes. */
 export const ISLES = {
-  igel: { skills: ['bach', 'hase', 'floss'], gifts: ['mushroom', 'birdhouse', 'sunflower', 'well', 'treehouse'], set: ['mushroom', 'birdhouse', 'sunflower'], gold: { bach: 'rainbow', hebel: 'swing' } },
+  igel: { skills: ['bach', 'hase', 'floss', 'stimmt'], gifts: ['mushroom', 'birdhouse', 'sunflower', 'well', 'treehouse'], set: ['mushroom', 'birdhouse', 'sunflower'], gold: { bach: 'rainbow', hebel: 'swing' } },
   wald: { skills: ['sortier', 'blick', 'vogel', 'specht', 'wippe'], gifts: ['flag', 'teddy', 'lamp', 'crystal', 'ufo'], set: ['flag', 'teddy', 'lamp'] },
   strand: { skills: ['plan', 'treppe', 'platz', 'glueck'], gifts: ['ball', 'pearl', 'satellite', 'volcano', 'rocket'], set: ['ball', 'pearl', 'satellite'] },
   eis: { skills: ['weg', 'zahl', 'eis', 'maschine'], gifts: ['sled', 'snowman', 'campfire', 'tent', 'igloo'], set: ['sled', 'snowman', 'campfire'], gold: { sorten: 'gumball' } },
   cargo: { skills: ['cargo'], gifts: ['loco', 'wagon', 'station', 'lantern', 'lighthouse'], set: ['loco', 'wagon', 'station'] },
   cubes: { skills: ['cubes'], gifts: ['windmill', 'fountain', 'balloon', 'mailbox', 'carousel'], set: ['windmill', 'balloon', 'carousel'] },
   obst: { skills: ['beet', 'teilen', 'markt'], gifts: ['basket', 'pumpkin', 'hive', 'hammock', 'trampoline'], set: ['basket', 'pumpkin', 'hive'], gold: { beete: 'cake' } },
-  spiegel: { skills: ['spiegel', 'muster', 'form'], gifts: ['bench', 'kite', 'umbrella', 'telescope', 'sandcastle'], set: ['bench', 'kite', 'umbrella'], gold: { achsen: 'chestOpen' } },
+  spiegel: { skills: ['spiegel', 'muster', 'form', 'fehler'], gifts: ['bench', 'kite', 'umbrella', 'telescope', 'sandcastle'], set: ['bench', 'kite', 'umbrella'], gold: { achsen: 'chestOpen' } },
 };
 export const IDS = Object.keys(ISLES), goldOf = i => Object.values(ISLES[i].gold || {}), allGifts = i => [...ISLES[i].gifts, ...goldOf(i)], GIFTS = IDS.flatMap(allGifts), RARE = IDS.flatMap(i => [ISLES[i].gifts.at(-1), ...goldOf(i)]);
 export const SKILLS = IDS.flatMap(i => ISLES[i].skills), solved = (P, id) => ISLES[id].skills.reduce((n, k) => n + P[k].solved, 0);

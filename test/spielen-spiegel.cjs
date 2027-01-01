@@ -1,4 +1,4 @@
-const {chromium}=require('playwright');const http=require('http'),fs=require('fs');const w=+process.argv[2],h=+process.argv[3],port=8900+w%97;
+const {chromium}=require('playwright');const http=require('http'),fs=require('fs');const w=+process.argv[2],h=+process.argv[3],port=9000+w%97;
 const srv=http.createServer((q,r)=>{const f=require('path').join(__dirname,'..')+q.url.split('?')[0].replace(/\/$/,'/index.html');try{const b=fs.readFileSync(f);r.setHeader('content-type',f.endsWith('.js')?'text/javascript':'text/html');r.end(b)}catch{r.statusCode=404;r.end()}}).listen(port);
 const ok=(c,m)=>{if(!c)console.log('FAIL',w,m)};
 (async()=>{fs.mkdirSync('bilder',{recursive:true});const b=await chromium.launch(),pg=await b.newPage({viewport:{width:w,height:h},hasTouch:w<1000,isMobile:w<1000});pg.on('pageerror',e=>console.log(w,'ERR',e.stack.slice(0,400)));
