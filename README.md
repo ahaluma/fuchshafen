@@ -21,7 +21,7 @@ Mathe-Spielinseln für Kinder von 4 bis 10 Jahren. Jede Insel ist fast ein eigen
 ## Spielsteuerung (`js/lernen.js`)
 
 1. **Start:** Name, Alter und im Grundschulalter (6 bis 10) die Klasse sind Pflicht. Alter und Klasse legen die Startstufe jeder Aufgabe fest. Ein geändertes Profil wirkt nur auf Aufgaben, die noch nicht gespielt wurden.
-2. **Lernstand:** Ohne Fehler geht es eine Stufe hoch, nach dem ersten Stolpern erst nach drei fehlerfreien Aufgaben. Nach zwei Fehlversuchen wird es leichter.
+2. **Lernstand:** Ohne Fehler geht es eine Stufe hoch, nach dem ersten Stolpern erst nach drei fehlerfreien Aufgaben. Nach zwei Fehlversuchen wird es leichter. Beim Glücksbeutel gibt es je Alter und Klasse eine höchste Stufe (`DECKEL` in `js/lernen.js`): Anteile vergleichen kommt erst ab Klasse 3.
 3. **Spielverlauf:** Die letzten 400 Aufgaben werden gemerkt. Geschaffte Stufen kommen nach 2, 5 und 10 Tagen zur Wiederholung. Die Hand zeigt auf die Aufgabe, die gerade am besten passt. Das Kind darf trotzdem überall hin.
 
 Alle Daten bleiben im Browser des Geräts (`localStorage`, Schlüssel `fuchshafen.v1`).

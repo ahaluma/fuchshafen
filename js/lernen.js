@@ -15,26 +15,30 @@ export function profile(raw) { if (!raw) return null; const p = { name: String(r
 const START = { sortier: [0, 1, 2, 3, 4, 4, 4], blick: [0, 1, 2, 3, 3, 4, 4], vogel: [0, 1, 2, 2, 3, 4, 4], specht: [0, 1, 2, 3, 4, 4, 4], wippe: [0, 1, 2, 3, 3, 4, 4], plan: [0, 1, 2, 2, 3, 4, 4], treppe: [0, 1, 2, 3, 4, 4, 4], platz: [0, 1, 2, 2, 3, 4, 4], glueck: [0, 0, 1, 2, 3, 3, 4], maschine: [0, 0, 1, 2, 3, 4, 4], bach: [0, 1, 2, 2, 3, 4, 4], hase: [0, 1, 2, 3, 4, 4, 4], floss: [0, 0, 1, 2, 3, 4, 4], cargo: [0, 0, 0, 0, 1, 3, 4], cubes: [0, 0, 0, 1, 1, 2, 3], weg: [0, 1, 2, 2, 3, 4, 4], zahl: [0, 0, 1, 2, 3, 4, 4], eis: [0, 1, 2, 3, 3, 4, 4], beet: [0, 0, 0, 0, 1, 3, 4], teilen: [0, 0, 0, 1, 1, 3, 4], markt: [0, 0, 0, 0, 1, 3, 4], spiegel: [0, 1, 1, 2, 3, 4, 4], muster: [0, 1, 2, 2, 3, 3, 4], form: [0, 1, 1, 2, 2, 3, 4] };
 export const column = p => p.klasse ? p.klasse + 2 : Math.min(2, p.age - 4);
 export const startLevel = (p, k) => START[k][column(p)];
+// Höchste Stufe je Alter und Klasse, wo eine Stufe einen neuen Gedanken verlangt und nicht nur größere Zahlen.
+// Anteile vergleichen (Stufe 5 beim Glück) beginnt in Klasse 3. Vorschulkinder zählen höchstens, wo mehr Gold liegt.
+const DECKEL = { glueck: [1, 2, 2, 3, 3, 4, 4] };
+export const topLevel = (P, k) => DECKEL[k] && P.profile ? DECKEL[k][column(P.profile)] : MAX;
 /** Setzt die Startstufe nur dort, wo das Kind noch nichts gespielt hat. Was es schon kann, zählt mehr als das Alter. */
 export function setProfile(P, raw) { const p = profile(raw); if (!p) return false; P.profile = p; for (const k of SKILLS) if (!P[k].solved && !P.hist.some(h => h.k === k)) P[k].l = startLevel(p, k); return true; }
 
 /* ---------- Spielverlauf ---------- */
 const note = (P, h) => { P.hist = [...P.hist, h].slice(-HIST); };
 /** Welche Stufe kommt jetzt? Ist eine Wiederholung fällig, geht sie vor. */
-export function pick(P, k, now) { const d = P.due[k]; return d && now >= d.t && d.l < P[k].l ? { l: d.l, review: true } : { l: P[k].l, review: false }; }
+export function pick(P, k, now) { const d = P.due[k], l = Math.min(P[k].l, topLevel(P, k)); return d && now >= d.t && d.l < l ? { l: d.l, review: true } : { l, review: false }; }
 /** Eine gelöste Aufgabe. r: l Stufe, review, misses Fehlversuche, shown Lösung gezeigt, sec Dauer. */
 export function finish(P, k, r, now) {
-  const s = P[k], clean = !r.misses && !r.shown, before = s.l; note(P, { k, l: r.l, m: r.misses, h: r.shown ? 1 : 0, s: Math.round(r.sec), t: now, ...(r.review ? { r: 1 } : {}) });
+  const s = P[k], top = topLevel(P, k), clean = !r.misses && !r.shown; s.l = Math.min(s.l, top); const before = s.l; note(P, { k, l: r.l, m: r.misses, h: r.shown ? 1 : 0, s: Math.round(r.sec), t: now, ...(r.review ? { r: 1 } : {}) });
   if (r.review) { s.solved++; const d = P.due[k]; if (!clean) { s.l = r.l; s.streak = 0; s.fell = true; delete P.due[k]; } else if (d) { const n = d.n + 1; if (n < REVIEW.length) P.due[k] = { l: d.l, n, t: now + REVIEW[n] * DAY }; else delete P.due[k]; } return; }
-  learn(s, r.misses, r.shown, MAX); if (s.l > before) P.due[k] = { l: before, n: 0, t: now + REVIEW[0] * DAY };
+  learn(s, r.misses, r.shown, top); if (s.l > before) P.due[k] = { l: before, n: 0, t: now + REVIEW[0] * DAY };
 }
 /** Abgebrochen. Erst nach zwei Fehlversuchen wird es leichter, ein Abbruch aus Lust auf etwas anderes zählt nicht. */
 export function giveUp(P, k, r, now) { if (r.misses < 2) return; const s = P[k]; note(P, { k, l: r.l, m: r.misses, h: r.shown ? 1 : 0, s: Math.round(r.sec), t: now, x: 1 }); s.l = Math.max(0, Math.min(s.l, r.l) - 1); s.streak = 0; s.fell = true; }
 
 /* ---------- Was passt als Nächstes? ---------- */
 const of = (P, k, n) => P.hist.filter(h => h.k === k).slice(-n), clean = h => !h.m && !h.h && !h.x;
-/** Eine Aufgabe sitzt, wenn sie auf der höchsten Stufe dreimal hintereinander ohne Hilfe gelang. */
-export const mastered = (P, k) => { const h = of(P, k, 3); return P[k].l === MAX && h.length === 3 && h.every(h => h.l === MAX && clean(h)); };
+/** Eine Aufgabe sitzt, wenn sie auf der höchsten Stufe für dieses Kind dreimal hintereinander ohne Hilfe gelang. */
+export const mastered = (P, k) => { const h = of(P, k, 3), top = topLevel(P, k); return P[k].l >= top && h.length === 3 && h.every(h => h.l >= top && clean(h)); };
 function fits(P, k) { const p = P.profile, c = p ? column(p) : 0; if (k === 'cargo') return c >= 3 || P.bach.l >= 3; if (k === 'cubes') return c >= 1; if (k === 'beet' || k === 'markt') return c >= 4; if (k === 'teilen') return c >= 2; if (['spiegel', 'muster', 'form'].includes(k)) return true; return c <= (['weg', 'zahl', 'eis', 'maschine', 'glueck'].includes(k) ? 4 : 3); }
 /** Die Hand zeigt auf diese Aufgabe. Das Kind darf trotzdem überall hin. */
 export function suggest(P, now, skills = SKILLS) { const last = P.hist.slice(-24), score = k => (pick(P, k, now).review ? 60 : 0) + (fits(P, k) ? 40 : 0) - (mastered(P, k) ? 30 : 0) - Math.min(35, last.filter(h => h.k === k).length * 5); return skills.reduce((a, b) => score(b) > score(a) ? b : a); }
