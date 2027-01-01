@@ -1,5 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as L from '../js/logic.js'; import * as S from '../js/lernen.js';
+import { T } from '../js/texte.js'; import { readFileSync, readdirSync } from 'node:fs';
 const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 test('Kisten: jede Aufgabe passt zu ihrer Stufe', () => { for (let l = 0; l <= L.CARGO_MAX; l++) { const r = rng(7 + l); for (let i = 0; i < 2000; i++) { const t = L.cargo(l, r); assert.ok(t.goal > 0 && t.goal < 100);
   if (t.kind === 'fill') assert.ok(t.start >= 0 && t.start < t.goal);
@@ -46,3 +47,7 @@ test('Der Prüfer nimmt genau die richtigen Antworten an, auch andere als die ge
   assert.ok(other > 100); });
 test('Die Hand kennt jeden Weg am Hebel', () => { assert.deepEqual(L.hebelWege({ left: [1, 4], k: 2 }), [[1, 4], [2, 3]]); for (const q of L.HEBEL) assert.ok(L.hebelWege(q).length); });
 test('Die Aufgaben bleiben abwechslungsreich', () => { for (const k in MAKE) for (let l = 0; l < 5; l++) { const r = rng(9 + l), s = new Set(); for (let i = 0; i < 400; i++) { const { sol, ...q } = MAKE[k](l, r); s.add(JSON.stringify(q)); } assert.ok(s.size >= (l ? 4 : 3), `${k} ${l} ${s.size}`); } });
+
+test('Jede Sprache hat dieselben Texte wie Deutsch', () => { const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) => v && typeof v === 'object' ? keys(v, `${p}${k}.`) : [`${p}${k}:${typeof v}`]).sort(); for (const l in T) assert.deepEqual(keys(T[l]), keys(T.de), l); });
+test('Der Offline-Speicher kennt alle Spieldateien', () => { const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8'); for (const f of readdirSync(new URL('../js', import.meta.url))) assert.ok(sw.includes(`'js/${f}'`), f); });
+test('Ohne Profil geht kein Spiel', () => { const P = L.clean({ played: true, cargo: { solved: 3 } }); assert.equal(P.profile, null); });

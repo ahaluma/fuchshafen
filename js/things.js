@@ -56,7 +56,7 @@ export function cubesArt(c, h, a, { floor = true, roof = false, mark, tree, line
   }
 }
 /** Plan von oben mit Zahlen, in derselben Schräglage wie die Baustelle. */
-export function planArt(c, h, a, tree) { const d = h.length, w = h[0].length; cubesArt(c, h.map(r => r.map(() => 0)), a); for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) { const [X, Y] = iso(x, y, 0, w, d, a); text(c, h[y][x], X, Y, a * .62); } if (tree) { const [X, Y] = iso(tree[0], tree[1], 0, w, d, a); spr(c, 'pine', X, Y, a / 62); } }
+export function planArt(c, h, a, tree) { const d = h.length, w = h[0].length; cubesArt(c, h.map(r => r.map(() => 0)), a); for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) { const [X, Y] = iso(x, y, 0, w, d, a); text(c, h[y][x], X, Y, a * .82); } if (tree) { const [X, Y] = iso(tree[0], tree[1], 0, w, d, a); spr(c, 'pine', X, Y, a / 62); } }
 /** Feld unter dem Finger, auch wenn man eine Seite des Turms trifft. Vordere Türme zuerst. */
 export function pickCube(h, a, px, py) {
   const d = h.length, w = h[0].length, cells = []; for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) cells.push([x, y]);

@@ -1,0 +1,11 @@
+.git
+.github
+.gitignore
+.assetsignore
+.wrangler
+node_modules
+README.md
+test
+bilder
+package.json
+wrangler.jsonc

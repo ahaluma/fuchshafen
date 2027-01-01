@@ -9,33 +9,46 @@ import { Unpack } from './gift.js';
 import { Isle } from './isle.js';
 import { GIFTS, ISLES, load, save, store } from './logic.js';
 import { SeaMap, Shelf, Title } from './map.js';
+import { checkTurn, offline, sideways } from './geraet.js';
 import { openParents } from './parents.js';
 import { openProfile } from './profil.js';
+import { setLang } from './texte.js';
 import { loadGift } from './things.js';
 /** Neue Insel: hier eintragen, dazu ISLES in logic.js, LOOK in isle.js und ART in map.js. */
 const WORK = { cargo: Cargo, cubes: Cubes, bach: Bach, hase: Hase, floss: Floss, bruecken: Bruecken, hebel: Hebel };
 /** Geschenk eines Entdeckerorts, das gefunden, aber noch nicht ausgepackt ist. */
 const FIND = { bruecken: 'bach', hebel: 'hebel' }, open = k => { const f = FIND[k], g = f && ISLES.igel.gold[f]; return f && G.P.found[f].done && !G.P.bag[g] ? g : null; };
 const nav = {
-  start: at => store.P.profile ? nav.enter(at) : openProfile(() => nav.enter(at)), enter: at => { G.P = store.P; G.P.played = true; save(); go(() => nav.map(), at.x, at.y); },
+  start: at => store.P.profile ? nav.enter(at) : openProfile(() => nav.enter(at)), enter: at => { if (!store.P.profile) return nav.start(at); G.P = store.P; G.P.played = true; save(); go(() => nav.map(), at.x, at.y); },
   title: () => new Title(nav), parents: openParents, map: from => new SeaMap({ ...nav, shelf: () => go(() => new Shelf(() => nav.map(from), nav)) }, from),
   isle: (id, carry) => new Isle(id, { map: () => go(() => nav.map(id)), shelf: () => go(() => new Shelf(() => nav.isle(id), nav)), work: k => open(k) ? new Unpack(id, nav, open(k)) : new WORK[k](() => { save(); go(() => open(k) ? new Unpack(id, nav, open(k)) : nav.isle(id)); }), unpack: () => new Unpack(id, nav) }, carry),
 };
-const cv = document.getElementById('game'), c = cv.getContext('2d'); let dpr = 1, finger = null, last = 0;
+const cv = document.getElementById('game'), c = cv.getContext('2d'); let dpr = 1, finger = null, last = 0, rot = false;
 const edge = k => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('padding-' + k)) || 0;
-function resize() { dpr = Math.min(2, devicePixelRatio || 1); G.W = innerWidth; G.H = innerHeight; cv.width = G.W * dpr; cv.height = G.H * dpr; for (const k of ['top', 'right', 'bottom', 'left']) G[k] = edge(k); }
-const frame = dt => { G.T += dt; c.setTransform(dpr, 0, 0, dpr, 0, 0); if (!G.wipe?.make) G.scene.tick(dt); G.scene.draw(c); drawParts(c, dt); G.scene.drawButtons(c); G.scene.hand?.(c); drawWipe(c, dt); };
+/**
+ * Das Spiel ist für das Querformat gebaut. Hochkant bittet geraet.js, das Handy zu drehen. Klappt das nicht, etwa wegen der Drehsperre,
+ * zeichnet „Quer spielen“ das Bild selbst quer. Die Seiten für Eltern bleiben aufrecht.
+ */
+function resize() {
+  const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight, [t, r, b, l] = ['top', 'right', 'bottom', 'left'].map(edge); dpr = Math.min(2, devicePixelRatio || 1); cv.width = w * dpr; cv.height = h * dpr;
+  rot = sideways(w, h); const all = rot ? h : w; G.H = rot ? w : h; [G.ox, G.top, G.ir, G.bottom] = rot ? [t, r, b, l] : [l, t, r, b]; G.full = all - G.ox - G.ir; G.left = G.right = 0; G.phone = G.H <= 480 && G.full > G.H * 1.25; checkTurn(resize);
+}
+/** Streifen neben der Kamera: Flächen, die bis zum Bildrand reichen, gehen dort weiter. Figuren dürfen ohnehin hineinragen. */
+const fill = c.fillRect.bind(c); c.fillRect = (x, y, w, h) => { const m = c.getTransform(), o = rot ? m.f : m.e, k = Math.hypot(m.a, m.b) / dpr; if (Math.abs(o - G.ox * dpr) > 1 || (!G.ox && !G.ir)) return fill(x, y, w, h); const l = x <= 0 ? G.ox / k : 0, r = (x + w) * k >= G.W && !G.scene?.side ? G.ir / k : 0; fill(x - l, y, w + l + r, h); };
+const base = () => rot ? c.setTransform(0, dpr, -dpr, 0, cv.width, G.ox * dpr) : c.setTransform(dpr, 0, 0, dpr, G.ox * dpr, 0);
+const frame = dt => { G.T += dt; base(); if (!G.wipe?.make) G.scene.tick(dt); G.scene.draw(c); drawParts(c, dt); G.scene.drawButtons(c); G.scene.hand?.(c); drawWipe(c, dt); };
 /** Nur für den Durchspieltest: ?test=4 lässt das Spiel viermal so schnell laufen. */
 const test = new URLSearchParams(location.search).get('test'), SPEED = Number(test) || 1;
 const loop = t => { const dt = Math.min(.05, (t - last) / 1000 || 0); for (let i = 0; i < SPEED; i++) frame(dt); last = t; requestAnimationFrame(loop); };
-const at = e => [e.clientX, e.clientY];
+const at = e => rot ? [e.clientY - G.ox, cv.clientWidth - e.clientX] : [e.clientX - G.ox, e.clientY], screen = (x, y) => rot ? [cv.clientWidth - y, x + G.ox] : [x + G.ox, y];
 cv.addEventListener('pointerdown', e => { e.preventDefault(); unlock(); if (finger !== null || G.wipe) return; finger = e.pointerId; try { cv.setPointerCapture(finger); } catch { /* egal */ } G.scene.onDown(...at(e)); });
 cv.addEventListener('pointermove', e => { if (e.pointerId === finger) G.scene.onMove(...at(e)); });
 cv.addEventListener('pointerup', e => { unlock(); if (e.pointerId === finger) { finger = null; G.scene.onUp(...at(e)); } });
 cv.addEventListener('pointercancel', e => { if (e.pointerId === finger) { finger = null; G.scene.onUp(-999, -999); } });
-addEventListener('resize', resize); document.addEventListener('visibilitychange', () => pause(document.hidden));
-load(); G.P = store.P; setSound(store.sound); resize();
+addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 350)); document.addEventListener('gesturestart', e => e.preventDefault()); cv.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('visibilitychange', () => pause(document.hidden));
+load(); setLang(store.lang); G.P = store.P; setSound(store.sound); resize();
 await loadArt(); await Promise.all([loadFox(look(store.P)), ...GIFTS.map(k => loadGift(k, 1))]);
 G.scene = nav.title(); document.getElementById('wait').remove(); requestAnimationFrame(loop);
 if (!store.P.profile) openProfile(() => nav.enter({ x: G.W / 2, y: G.H / 2 }));
-if (test !== null) window.T = { G, nav, go, store, WORK };
+offline();
+if (test !== null) window.T = { G, screen, nav, go, store, WORK };

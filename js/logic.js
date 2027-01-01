@@ -42,7 +42,7 @@ export const slideParts = P => Math.min(3, P.cargo.solved);
 const KEY = 'fuchshafen.v1', OLD = 'fuchshafen.probe.v2';
 /** Es gibt genau ein Kind. profile sind Name, Alter und Klasse, hist der Spielverlauf, due die fälligen Wiederholungen. */
 export const fresh = (scarf = 0) => ({ profile: null, hist: [], due: {}, played: false, scarf, ...Object.fromEntries(SKILLS.map(k => [k, newSkill()])), got: Object.fromEntries(IDS.map(k => [k, 0])), found: { bach: { n: 2, list: [], done: false }, hebel: { i: 0, done: false } }, bag: {}, place: {}, homes: [], first: {} });
-export const store = { sound: true, P: fresh() };
+export const store = { sound: true, lang: 'de', P: fresh() };
 const skill = (s, max) => { const n = newSkill(); if (!s) return n; for (const k of ['l', 'streak', 'solved']) n[k] = Number.isInteger(s[k]) && s[k] >= 0 ? s[k] : 0; n.l = Math.min(n.l, max); n.fell = !!s.fell; n.recent = Array.isArray(s.recent) ? s.recent.slice(-4) : []; return n; };
 /** Entdeckungen. Kaputte Werte beginnen von vorne. */
 function found(f) { const b = f?.bach, n = [2, 3, 4, 5].includes(b?.n) ? b.n : 2, list = Array.isArray(b?.list) ? [...new Set(b.list)].filter(k => /^[1-5]+$/.test(k) && torque([...k].map(Number)) === n) : []; return { bach: { n, list: list.length < ways(n) ? list : [], done: !!b?.done }, hebel: { i: Number.isInteger(f?.hebel?.i) && f.hebel.i >= 0 ? f.hebel.i : 0, done: !!f?.hebel?.done } }; }
@@ -57,5 +57,5 @@ export function clean(raw, i = 0) {
 }
 /** Das erste Probestück hatte drei Plätze. Der am weitesten gespielte wird übernommen, die alten Daten bleiben liegen. */
 export function fromOld(o) { const all = [0, 1, 2].map(i => clean(o.slots?.[i], i)), n = P => SKILLS.reduce((a, k) => a + P[k].solved, 0); return all.reduce((a, b) => n(b) > n(a) ? b : a); }
-export function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { store.sound = d.sound !== false; store.P = clean(d.P); return; } const o = JSON.parse(localStorage.getItem(OLD)); if (o) { store.sound = o.sound !== false; store.P = fromOld(o); } } catch { /* ohne Speicher spielt es sich trotzdem */ } }
+export function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) { store.sound = d.sound !== false; store.lang = d.lang || 'de'; store.P = clean(d.P); return; } const o = JSON.parse(localStorage.getItem(OLD)); if (o) { store.sound = o.sound !== false; store.P = fromOld(o); } } catch { /* ohne Speicher spielt es sich trotzdem */ } }
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* siehe oben */ } }

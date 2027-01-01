@@ -26,14 +26,23 @@ Jede Aufgabe wird rückwärts gebaut: zuerst die Lösung (`sol`), daraus die Auf
 
 ## Regeln für neue Inseln
 
-- Im Spiel stehen keine Wörter, nur Ziffern und Zeichen. Text gibt es nur im Profil und im Elternbereich.
-- Tippen genügt immer, Flächen sind mindestens 48 px groß.
+- Im Spiel stehen keine Wörter, nur Ziffern und Zeichen. Text gibt es nur im Profil, auf der Elternseite (1,5 Sekunden drücken) und beim Hinweis zum Drehen.
 - Keine Uhr, kein Verlieren, keine Käufe. Fehler zeigt die Spielwelt selbst.
-- Hoch- und Querformat ab 320 × 568.
+- Zuerst für das Handy im Querformat, besonders iPhone im Browser. `G.phone` ist dann wahr: Tasten stehen rechts (`panel()`, `sideW()`), die Spielwelt (`G.W`) hat die volle Höhe und zeigt die Aufgabe aus der Nähe.
+- Hochkant bittet `js/geraet.js`, das Handy zu drehen, und erklärt die Drehsperre. „Quer spielen“ hält auf Android das Querformat fest, sonst wird das Bild quer gezeichnet. Auf Tablets liegen die Tasten unten.
+- Einfache Steuerung hat Vorrang: eine Geste (tippen), keine Werkzeuge zum Umschalten, jede Taste mindestens 48 px breit und hoch.
+
+## Sprachen (`js/texte.js`)
+
+Geplant sind Deutsch, Englisch und Nepali. Entwickelt wird zuerst nur Deutsch. Eine neue Sprache ist ein weiterer Block in `T` mit denselben Schlüsseln, dann erscheint die Auswahl auf der Elternseite.
+
+## Installieren und veröffentlichen
+
+`manifest.json` und `sw.js` machen das Spiel auf Android installierbar und ohne Netz spielbar. Auf dem iPhone geht es über „Zum Home-Bildschirm“. Online geht es über Cloudflare, wie in `ADD-A-GAME.txt` im Repo `website` beschrieben: Secrets `CLOUDFLARE_API_TOKEN` und `CLOUDFLARE_ACCOUNT_ID` hinterlegen, dann die Adresse `fuchshafen.ahaluma.org` eintragen. Ohne Secrets wird der Schritt übersprungen. `robots.txt` hält das Probestück aus Suchmaschinen heraus.
 
 ## Tests
 
 - `npm test`: Logik
-- `node test/spielen-hafen.cjs 390 844` und `node test/spielen-igel.cjs 390 844`: im Browser durchspielen (braucht Playwright), Bilder landen in `bilder/`
+- `node test/spielen-hafen.cjs 667 325` und `node test/spielen-igel.cjs 390 664`: im Browser durchspielen (braucht Playwright), Bilder landen in `bilder/`
 
 Figuren, Töne und Zeichenstil stammen aus Fuchsinseln.

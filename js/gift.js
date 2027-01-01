@@ -8,7 +8,7 @@ export class Unpack extends Scene {
   /** gold: Geschenk eines Entdeckerorts, sonst das nächste der Insel. */
   constructor(id, nav, gold) { super(); this.id = id; this.nav = nav; this.gold = gold; this.next = gold ? { k: gold, rare: true } : nextGift(G.P, id); this.step = 0; this.t = 0; this.taps = 0; this.shake = 0; loadGift(this.next.k, (G.P.bag[this.next.k] || 0)); }
   geo() { const u = clamp(Math.min(G.W / 560, G.H / 560), .5, 1.5), gy = G.H * .72; return { u, gy, px: G.W / 2 - 60 * u, sx: Math.min(G.W - 120 * u, G.W / 2 + 190 * u) }; }
-  buttons() { const g = this.geo(); return this.step === 3 ? [okBtn(G.W / 2, Math.min(G.H - 56, g.gy + 90 * g.u), this.btnR() * 1.15, () => go(() => this.nav.isle(this.id, this.got.k)))] : []; }
+  buttons() { const g = this.geo(); return this.step === 3 ? [okBtn(G.phone ? G.W - this.btnR() - 26 : G.W / 2, G.phone ? G.H - G.bottom - this.btnR() - 22 : Math.min(G.H - 56, g.gy + 90 * g.u), this.btnR() * 1.15, () => go(() => this.nav.isle(this.id, this.got.k)))] : []; }
   down() { if (this.step === 0) { this.step = 1; this.t = 0; sfx.pick(); } else if (this.step === 2) { this.taps++; this.shake = 1; sfx.count(this.taps * 3); if (this.taps >= 3) { if (this.gold) { G.P.bag[this.gold] = G.P.bag[this.gold] || 1; this.got = this.next; } else this.got = take(G.P, this.id); save(); this.step = 3; this.t = 0; sfx.gift(); const g = this.geo(); burst(g.px, g.gy - 80 * g.u, 50, { v: 460, life: 1.4 }); } } }
   update(dt) { this.t += dt; this.shake = Math.max(0, this.shake - dt * 2.4); if (this.step === 1 && this.t > 1.5) { this.step = 2; this.t = 0; sfx.boing(); } }
   draw(c) {

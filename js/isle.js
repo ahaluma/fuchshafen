@@ -20,7 +20,7 @@ export class Isle extends Scene {
     super(); this.id = id; this.nav = nav; this.L = LOOK[id]; this.x = G.P.at?.[id] ?? (id === 'igel' ? 480 : WORK + 175); this.y = .55; this.to = null; this.cam = null; this.pop = {}; this.ride = null; this.run = null; this.fly = 0;
     this.carry = carry && !(carry in TRAIN) ? carry : null; if (carry in TRAIN) { this.pop[carry] = 1; this.x = TRAIN[carry]; if (setReady(G.P, id)) this.wait(700).then(() => this.party()); }
   }
-  geo() { const u = clamp(Math.min(G.H / 560, G.W / 430), .55, 1.6), hz = Math.round(G.H * .46), d = G.H * .4; return { u, hz, d, view: G.W / u }; }
+  geo() { const u = clamp(Math.min(G.H / (G.phone ? 440 : 560), G.W / 430), .55, 1.6), hz = Math.round(G.H * .46), d = G.H * .4; return { u, hz, d, view: G.W / u }; }
   px(x, y) { const g = this.geo(); return [(x - this.cam) * g.u, g.hz + 22 * g.u + y * g.d]; }
   buttons() { if (this.ride || this.run) return []; return [this.corner('bMap', () => this.nav.map()), { ...this.corner('bBag', () => this.nav.shelf(), true) }]; }
   spot(k) { return k in TRAIN ? { x: TRAIN[k], y: RAIL } : G.P.place[k] || { x: 480 + allGifts(this.id).indexOf(k) * 110, y: .85 }; }
@@ -40,7 +40,7 @@ export class Isle extends Scene {
   up(X, Y) {
     if (!this.from) return; this.from = null; if (this.carry) { this.ghost = null; return this.put(X, Y); }
     const k = this.held; this.held = null; if (k && G.P.bag[k]) { this.pop[k] = 1; sfx.gift(); const s = this.spot(k), [x, y] = this.px(s.x, s.y); burst(x, y - 60 * this.geo().u, 12, k === 'fountain' ? { cols: ['#8fd8f2', '#d5f3ff'], v: 320 } : {}); if (k in TRAIN && setReady(G.P, 'cargo')) return this.party(); this.to = { x: clamp(s.x + (Math.sign(s.x - this.x) || 1) * 80, 40, WORLD - 40), y: clamp(s.y, .14, 1) }; return; }
-    if (k?.startsWith('home')) { this.pop[k] = 1; sfx.boing(); return; }
+    if (k?.startsWith('home')) { this.pop[k] = 1; sfx.boing(); const x = HOMES[+k.slice(4)]; this.to = { x: x + (Math.sign(x - this.x) || 1) * 90, y: .5 }; return; }
     const w = SITES[this.id].find(w => w.k === k), goal = w ? { x: w.x + (w.find ? 80 : this.id === 'igel' ? 130 : 165), y: w.find ? w.y : .42 } : k === 'dock' ? { x: DOCK - 120, y: .14 } : k === 'slide' ? { x: SLIDE - 90, y: .36 } : this.world(X, Y); this.to = { ...goal, act: k }; sfx.tap();
   }
   arrive(k) {

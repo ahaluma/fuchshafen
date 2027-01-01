@@ -1,0 +1,7 @@
+{
+  // Cloudflare Workers, nur Dateien, kein Worker-Skript. Die Adresse fuchshafen.ahaluma.org wird im Cloudflare-Dashboard eingetragen.
+  "name": "fuchshafen",
+  "compatibility_date": "2026-12-20",
+  "assets": { "directory": "." },
+  "workers_dev": false
+}

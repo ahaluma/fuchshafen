@@ -4,6 +4,7 @@ import { setSound, sfx } from './audio.js';
 import { G, INK, PAPER, Scene, box, clamp, dot, ease, go, lerp, look, oval, pallet, path, sky, text, waves } from './core.js';
 import { suggestIsle } from './lernen.js';
 import { EVERY, GIFTS, IDS, ISLES, RARE, allGifts, nextGift, save, solved, store, waiting } from './logic.js';
+import { t } from './texte.js';
 import { crane, cubesArt, gift, petArt, shadow } from './things.js';
 /** Kleines Bild der Insel, Mitte bei 0,0, etwa 300 breit. */
 const ART = {
@@ -17,11 +18,13 @@ export class Title extends Scene {
   card() { const h = Math.min(G.H * .5, 340), w = Math.min(h * .95, G.W * .72); return { x: G.W / 2, y: G.H * (G.W > G.H ? .66 : .64), w, h }; }
   buttons() {
     const snd = this.corner(store.sound ? 'bSound' : 'bMute', () => { store.sound = !store.sound; setSound(store.sound); save(); }), P = store.P, a = this.card();
-    return [snd, this.corner('bParents', () => this.nav.parents(), true), { id: 'start', ...a, act: () => this.nav.start(a), draw: c => {
+    return [snd, { ...this.corner('bParents', () => this.nav.parents(), true), hold: 1.5, early: () => { this.tip = 3; } }, { id: 'start', ...a, act: () => this.nav.start(a), draw: c => {
       const { w, h } = a, n = GIFTS.filter(k => P.bag[k]).length; box(c, -w / 2, -h / 2, w, h, 28, '#fff4dc', 4); drawFox(c, look(P), 'joy', 0, h * .17 - Math.abs(Math.sin(G.T * 2)) * 7, h / 215);
       if (P.profile) text(c, P.profile.name, 0, h * .275, Math.min(h * .12, w * 1.5 / Math.max(4, P.profile.name.length))); for (let j = 0; j < GIFTS.length; j++) dot(c, (j % 9 - 4 + (j > 8 ? .5 : 0)) * w * .09, h * (.375 + (j > 8) * .065), h * .024, j < n ? '#ffd23f' : '#e6dcc8', 1.5); } }];
   }
-  draw(c) { sky(c, '#6fc8f2', '#d8f0ea', G.H * .5); c.fillStyle = '#3fb4c9'; c.fillRect(0, G.H * .44, G.W, G.H); waves(c, G.H * .47, G.H); spr(c, 'cloud', G.W * .24, G.H * .2, 1); spr(c, 'cloud', G.W * .82, G.H * .28, .8); const s = clamp(Math.min(G.W / 1060, G.H / 760), .3, 1); IDS.forEach((id, i) => { c.save(); c.translate(G.W / 2 + (i - 1) * 335 * s, G.H * .3); c.scale(s, s); island(c, id); c.restore(); }); }
+  update(dt) { this.tip = Math.max(0, (this.tip || 0) - dt); }
+  draw(c) { this.scene(c); if (this.tip) { const r = this.btnR(), f = 17, s = t('hold'), w = s.length * f * .56 + 28; box(c, G.W - w - r * 2 - 24, G.top + r - 8, w, 40, 14, PAPER, 3); text(c, s, G.W - w / 2 - r * 2 - 24, G.top + r + 12, f); } }
+  scene(c) { sky(c, '#6fc8f2', '#d8f0ea', G.H * .5); c.fillStyle = '#3fb4c9'; c.fillRect(0, G.H * .44, G.W, G.H); waves(c, G.H * .47, G.H); spr(c, 'cloud', G.W * .24, G.H * .2, 1); spr(c, 'cloud', G.W * .82, G.H * .28, .8); const s = clamp(Math.min(G.W / 1060, G.H / 760), .3, 1); IDS.forEach((id, i) => { c.save(); c.translate(G.W / 2 + (i - 1) * 335 * s, G.H * .3); c.scale(s, s); island(c, id); c.restore(); }); }
 }
 const island = (c, id) => { oval(c, 0, 48, 172, 54, 'rgba(255,255,255,.55)'); oval(c, 0, 44, 158, 46, '#d9b98a'); oval(c, 0, 36, 150, 42, LAND[id]); ART[id](c); };
 export class SeaMap extends Scene {
@@ -39,12 +42,16 @@ export class SeaMap extends Scene {
 }
 export class Shelf extends Scene {
   constructor(back, nav) { super(); this.back = back; this.nav = nav; }
-  cells() { const wide = G.W > G.H * 1.1, top = this.btnR() * 2 + 20 + G.top, H = G.H - top - 8 - G.bottom, W = Math.min(G.W - 16, wide ? 1000 : 600), cols = wide ? 7 : 4, bh = H / IDS.length, hd = clamp(bh * .2, 26, 40), out = []; IDS.forEach((id, j) => { const all = allGifts(id), rows = wide ? 1 : 2, h = (bh - hd - 12) / rows; all.forEach((k, i) => { const r = Math.floor(i / cols), n = r ? all.length - cols : Math.min(cols, all.length), w = (W - 8) / cols; out.push({ k, id, w: w - 6, h: h - 5, x: G.W / 2 + (i % cols - (n - 1) / 2) * w, y: top + j * bh + hd + r * h + h / 2 }); }); }); return { out, top, bh, W, hd }; }
+  cells() {
+    // Handy quer: volle Höhe, Insel links und Fortschritt rechts neben den Geschenken
+    if (G.phone) { const W = G.W - 2 * (this.btnR() * 2 + 20), top = 6 + G.top, bh = (G.H - top - 2 - G.bottom) / IDS.length, out = []; IDS.forEach((id, j) => { const all = allGifts(id), w = (W - 132) / 7; all.forEach((k, i) => out.push({ k, id, w: w - 5, h: bh - 20, x: G.W / 2 + (i - (all.length - 1) / 2) * w, y: top + j * bh + bh / 2 - 4 })); }); return { out, top, bh, W, hd: 0 }; }
+    const wide = G.W > G.H * 1.1, top = this.btnR() * 2 + 20 + G.top, H = G.H - top - 8 - G.bottom, W = Math.min(G.W - 16, wide ? 1000 : 600), cols = wide ? 7 : 4, bh = H / IDS.length, hd = clamp(bh * .2, 26, 40), out = []; IDS.forEach((id, j) => { const all = allGifts(id), rows = wide ? 1 : 2, h = (bh - hd - 12) / rows; all.forEach((k, i) => { const r = Math.floor(i / cols), n = r ? all.length - cols : Math.min(cols, all.length), w = (W - 8) / cols; out.push({ k, id, w: w - 6, h: h - 5, x: G.W / 2 + (i % cols - (n - 1) / 2) * w, y: top + j * bh + hd + r * h + h / 2 }); }); }); return { out, top, bh, W, hd };
+  }
   buttons() { return [this.corner('bBack', () => go(() => this.back()))]; }
   down(X, Y) { const q = this.cells().out.find(q => Math.abs(X - q.x) < q.w / 2 && Math.abs(Y - q.y) < q.h / 2); if (!q) return; if (!G.P.bag[q.k]) { sfx.no(); return; } sfx.gift(); go(() => this.nav.isle(q.id, q.k), X, Y); }
   draw(c) {
     c.fillStyle = '#c98f5e'; c.fillRect(0, 0, G.W, G.H); c.fillStyle = '#bd8352'; for (let y = 0; y < G.H; y += 46) c.fillRect(0, y, G.W, 4); const { out, top, bh, W, hd } = this.cells();
-    IDS.forEach((id, j) => { const y = top + j * bh; box(c, G.W / 2 - W / 2, y, W, bh - 8, 22, '#f3dcb8', 4); c.save(); c.translate(G.W / 2 - W / 2 + 46, y + hd * .55); c.scale(hd / 210, hd / 210); island(c, id); c.restore(); const g = nextGift(G.P, id), have = waiting(G.P, id) ? EVERY : solved(G.P, id) % EVERY; if (g) { for (let i = 0; i < EVERY; i++) dot(c, G.W / 2 + W / 2 - 104 + i * 24, y + hd / 2 + 1, 7, i < have ? '#ffd23f' : PAPER, 2.5); spr(c, 'gift', G.W / 2 + W / 2 - 26, y + hd / 2 + 15, .32); } });
+    IDS.forEach((id, j) => { const y = top + j * bh; box(c, G.W / 2 - W / 2, y, W, bh - 8, 22, '#f3dcb8', 4); const k = hd ? hd / 210 : .17; c.save(); c.translate(G.W / 2 - W / 2 + (hd ? 46 : 35), y + (hd ? hd * .55 : bh / 2 - 6)); c.scale(k, k); island(c, id); c.restore(); const g = nextGift(G.P, id), have = waiting(G.P, id) ? EVERY : solved(G.P, id) % EVERY; if (g && !hd) { const x = G.W / 2 + W / 2 - 35; spr(c, 'gift', x, y + bh / 2 + 2, .4); for (let i = 0; i < EVERY; i++) dot(c, x + (i - 1) * 17, y + bh / 2 + 16, 6, i < have ? '#ffd23f' : PAPER, 2.5); } else if (g) { for (let i = 0; i < EVERY; i++) dot(c, G.W / 2 + W / 2 - 104 + i * 24, y + hd / 2 + 1, 7, i < have ? '#ffd23f' : PAPER, 2.5); spr(c, 'gift', G.W / 2 + W / 2 - 26, y + hd / 2 + 15, .32); } });
     for (const q of out) { const n = G.P.bag[q.k] || 0, gold = RARE.includes(q.k), set = ISLES[q.id].set.includes(q.k), s = Math.min(q.w / 170, q.h / 142); box(c, q.x - q.w / 2, q.y - q.h / 2, q.w, q.h, 16, n ? '#fffaf0' : 'rgba(255,250,240,.5)', gold ? 6 : 3, gold ? '#e0a100' : INK); const y = q.y + 52 * s; if (set) path(c, 5, '#ff6b5e', [q.x - q.w * .3, q.y + q.h / 2 - 7], [q.x + q.w * .3, q.y + q.h / 2 - 7]); if (n) gift(c, q.k, n - 1, q.x, y, s * .9); else shadow(c, q.k, q.x, y, s * .9); }
   }
 }
