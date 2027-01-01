@@ -1,0 +1,132 @@
+// Igelinsel: Bach, Kaninchen und Floß für die Kleinen, dazu zwei Entdeckerorte für Größere.
+import { ROD, drawFox, num, spr } from './art.js';
+import { sfx } from './audio.js';
+import { G, INK, PAPER, Puzzle, box, burst, clamp, dot, ease, lerp, look, okBtn, oval, path, poly, sky, text, waves } from './core.js';
+import { HEBEL, IGEL_MAX, bach, bridgeKey, canFill, floss, hase, hebelRandom, learn, save, torque, unlike, ways } from './logic.js';
+import { petArt } from './things.js';
+const sum = a => a.reduce((x, y) => x + y, 0);
+/** Ein Brett, links oben bei x,y. Länge v in Einheiten zu u. */
+const board = (c, v, x, y, u, h, label, rot = 0) => { c.save(); c.translate(x, y); c.rotate(rot); box(c, 1, 0, v * u - 2, h, Math.min(7, h / 3), ROD[v], Math.max(2, h * .09)); for (let i = 1; i < v; i++) path(c, 1.5, 'rgba(36,64,90,.35)', [i * u, h * .2], [i * u, h * .8]); if (label) { const f = Math.min(h * .8, u * v * .7); dot(c, v * u / 2, h / 2, f * .62, PAPER); num(c, v, v * u / 2, h / 2, f); } c.restore(); };
+const meadow = (c, y) => { sky(c, '#6fc8f2', '#e6f6e0', y); for (const [x, r] of [[.1, .3], [.55, .42], [.95, .3]]) oval(c, G.W * x, y, G.W * r, y * .22, '#b9e0a0'); spr(c, 'cloud', (G.T * 7 + G.W * .6) % (G.W + 240) - 120, y * .3, .8); c.fillStyle = '#a4db7d'; c.fillRect(0, y, G.W, G.H); };
+class Task extends Puzzle {
+  constructor(kind, done, make, task) { super(kind, done); const s = G.P[kind]; this.q = task || unlike(s, () => make(s.l)); this.fly = []; }
+  /** Gleich breite Felder in der Auswahl unten, am Ende auf Wunsch der Haken. */
+  tiles(list, ok) { const H = this.trayH - G.bottom, n = list.length + (ok ? 1 : 0), W = Math.min(G.W - 44, n * 124), w = W / n, y = G.H - this.trayH + H / 2 - 2, h = Math.min(H - 34, 110), x = i => G.W / 2 - W / 2 + w * (i + .5); return [...list.map((t, i) => ({ ...t, x: x(i), y, w: w - 8, h, draw: c => { box(c, -w / 2 + 4, -h / 2, w - 8, h, 16, '#fff', 3); t.draw(c, w - 8, h); } })), ...(ok ? [okBtn(x(n - 1), y, Math.min(h, w - 6) / 2, ok)] : [])]; }
+  tool(id) { const b = this.tools().find(b => b.id === id); return b && { x: b.x, y: b.y }; }
+  async win(x, y) { this.busy = true; this.won = G.T; this.mood = 'joy'; G.P.first[this.kind] = 1; learn(G.P[this.kind], this.misses, this.shown, IGEL_MAX); save(); sfx.win(); burst(x, y, 30, { v: 360 }); await this.wait(2600); this.done(this.kind); }
+  async fail() { this.miss(); this.busy = true; await this.wait(1100); this.mood = 'smile'; this.busy = false; this.idle = 0; }
+  hop(i = 0) { return this.won ? Math.abs(Math.sin(G.T * 8 + i)) * 14 : 0; }
+}
+
+/* ---------- Bach: Bretter müssen zusammen genau so lang sein wie die Lücke ---------- */
+export class Bach extends Task {
+  constructor(done, task) { super('bach', done, bach, task); this.laid = [...this.q.start]; this.drop = null; this.walk = 0; }
+  get label() { return G.P.bach.l >= 3 || this.q.n > 5; }
+  geo() { const h = G.H - this.trayH, n = this.q.n, bank = clamp(G.W * .17, 62, 190), u = Math.min((G.W - 2 * bank) / n, h * .22, 84), x = G.W / 2 - n * u / 2, y = h * (G.W > G.H ? .72 : .62); return { h, n, u, x, y, t: clamp(u * .5, 20, 34) }; }
+  tools() { const m = Math.max(...this.q.sizes); return this.tiles(this.q.sizes.map(v => ({ id: 'b' + v, act: () => this.lay(v), draw: (c, w, h) => { const u = Math.min((w - 14) / m, 30), t = clamp(u, 16, 30); board(c, v, -v * u / 2, -t / 2, u, t, this.label); } }))); }
+  lay(v) {
+    if (this.drop) return; const rest = this.q.n - sum(this.laid); sfx.pick(); if (v > rest) { this.drop = { v, at: this.q.n - rest, t: 0 }; this.misses++; this.mood = 'sad'; return; }
+    this.laid.push(v); sfx.rod(v / 10); this.pop = 1; if (v === rest) this.full();
+  }
+  full() { const g = this.geo(); this.win(G.W / 2, g.y - 30); }
+  down(X, Y) { if (this.busy || this.drop) return; const g = this.geo(); if (Y < g.y - 30 || Y > g.y + g.t + 30) return; let x = g.x; for (let i = 0; i < this.laid.length; i++) { const e = x + this.laid[i] * g.u; if (X >= x && X < e) { if (i < this.q.start.length) return sfx.no(); this.laid.splice(i, 1); sfx.boing(); return; } x = e; } }
+  update(dt) { this.pop = Math.max(0, (this.pop || 0) - dt * 3); if (this.drop && (this.drop.t += dt) > 1.1) { this.drop = null; this.mood = 'smile'; } else if (this.drop && !this.drop.wet && this.drop.t > .75) { this.drop.wet = true; sfx.splash(); const g = this.geo(); burst(g.x + (this.drop.at + this.drop.v / 2) * g.u, g.y + 70, 16, { cols: ['#8fd8f2', '#d5f3ff'] }); } if (this.won) this.walk = Math.min(1, this.walk + dt / 1.8); }
+  hint(solve) { const rest = this.q.n - sum(this.laid), s = this.q.sizes, ok = s.filter(v => canFill(rest - v, s)).sort((a, b) => b - a); if (!solve) return this.tool('b' + s[Math.floor(G.T / 3) % s.length]); if (ok.length) return this.tool('b' + ok[0]); const g = this.geo(); return { x: g.x + (sum(this.laid) - .5) * g.u, y: g.y + g.t / 2 }; }
+  scene(c) {
+    const g = this.geo(), { u, x, y, t, n } = g, e = x + n * u; meadow(c, y); c.fillStyle = '#3fb4c9'; c.fillRect(x, y + 6, n * u, G.H); waves(c, y + 44, g.h + 30); c.fillStyle = '#a5673f'; c.fillRect(0, y + 14, x, G.H); c.fillRect(e, y + 14, G.W, G.H); c.fillStyle = '#7cc254'; c.fillRect(0, y, x, 16); c.fillRect(e, y, G.W, 16); path(c, 4, INK, [0, y], [x, y], [x, G.H]); path(c, 4, INK, [G.W, y], [e, y], [e, G.H]);
+    for (let i = 1; i < n; i++) path(c, 3, 'rgba(255,255,255,.8)', [x + i * u, y + 2], [x + i * u, y + t + 6]);
+    let at = x; this.laid.forEach((v, i) => { const last = i === this.laid.length - 1; board(c, v, at, y - (last ? this.pop * 12 : 0), u, t, this.label); at += v * u; });
+    const d = this.drop; if (d) { const k = clamp((d.t - .35) / .5, 0, 1); board(c, d.v, x + d.at * u, y - 16 + k * k * 120, u, t, this.label, Math.sin(d.t * 20) * .03 + k * .35); }
+  }
+  friends(c) { const g = this.geo(), s = clamp(Math.min(g.h / 560, g.x / 140), .42, .95), a = Math.max(60 * s, g.x - 50 * s), b = Math.min(G.W - 60 * s, g.x + g.n * g.u + 46 * s); petArt(c, 'igel', this.mood, lerp(a, b, ease(this.walk)), g.y + 4 - (this.walk && this.walk < 1 ? Math.abs(Math.sin(G.T * 12)) * 10 : 0), s); if (G.W > 500) drawFox(c, look(G.P), this.won ? 'joy' : 'smile', Math.max(40, a - 96 * s), g.y + 4 - this.hop(1), s * .9); }
+  draw(c) { this.scene(c); this.friends(c); this.tray(c); if (this.won && this.label && this.laid.length > 1) { const s = `${this.laid.join(' + ')} = ${this.q.n}`, H = this.trayH - G.bottom; text(c, s, G.W / 2, G.H - this.trayH + H / 2, Math.min(H * .4, G.W / s.length * 1.5)); } }
+}
+
+/* ---------- Kaninchen: für jedes genau eine Möhre ---------- */
+export class Hase extends Task {
+  constructor(done, task) { super('hase', done, hase, task); this.n = this.q.start; this.up = this.q.show === 'da' ? 1 : this.q.show === 'kurz' ? 1 : 0; this.fed = 0; this.peek = this.q.show === 'kurz' ? 3.2 : 0; }
+  geo() { const h = G.H - this.trayH, wide = G.W > h * 1.2, W = wide ? G.W * .56 : G.W, n = this.q.n, cols = Math.min(5, n), rows = Math.ceil(n / 5), top = G.top + this.btnR() * 2 + 8, bh = wide ? h - 20 : h * .6, s = Math.min((W - 30) / (cols * 118), (bh - (wide ? 30 : top)) / (rows * 128 + 20), .95); return { h, wide, s, cols, rows, cx: wide ? G.W * .68 : G.W / 2, by: wide ? h - 26 : h * .6, kx: wide ? G.W * .2 : G.W / 2, ky: wide ? h - 30 : h - 16, ks: clamp(Math.min(h * (wide ? .32 : .25), G.W * .34) / 100, .5, 1.3) }; }
+  spot(i) { const g = this.geo(), r = Math.floor(i / 5), inRow = Math.min(5, this.q.n - r * 5); return [g.cx + (i % 5 - (inRow - 1) / 2) * 118 * g.s, g.by - (g.rows - 1 - r) * 128 * g.s]; }
+  slot(i) { const g = this.geo(); return [g.kx + (i % 5 - 2) * 32 * g.ks, g.ky - (i < 5 ? 46 : 8) * g.ks]; }
+  tools() { return this.tiles([{ id: 'plus', act: () => this.add(), draw: (c, w, h) => { spr(c, 'carrot', 0, h * .34, Math.min(w, h) / 62 * .8); } }, { id: 'minus', act: () => { if (this.n > this.q.start) { this.n--; sfx.boing(); } else sfx.no(); }, draw: (c, w, h) => { const k = Math.min(w, h) / 62 * .55; spr(c, 'carrot', -w * .14, h * .28, k, { alpha: .8 }); path(c, 7, INK, [w * .1, 0], [w * .32, 0]); } }], () => this.check()); }
+  add() { if (this.n >= 10) return sfx.no(); this.n++; sfx.count(this.n); this.pop = 1; }
+  down(X, Y) { if (this.busy || this.q.show === 'da') return; const g = this.geo(); if (Math.abs(X - g.cx) < 300 * g.s && Y < g.by + 20 && this.q.show === 'kurz') { this.peek = 2.2; sfx.hop(); } }
+  async check() {
+    if (this.busy) return; this.busy = true; this.peek = 0; this.out = true; await this.wait(500); const k = Math.min(this.n, this.q.n); for (let i = 0; i < k; i++) { this.fed++; sfx.count(this.fed); await this.wait(k > 5 ? 190 : 280); }
+    await this.wait(350); const g = this.geo(); if (this.n === this.q.n) return this.win(g.cx, g.by - 90 * g.s); this.miss(); await this.wait(1900); this.fed = 0; this.out = false; this.mood = 'smile'; this.busy = false; this.idle = 0; if (this.q.show === 'kurz') this.peek = 2.6;
+  }
+  update(dt) { this.pop = Math.max(0, (this.pop || 0) - dt * 4); this.peek = Math.max(0, this.peek - dt); const want = this.q.show === 'da' || this.out || this.peek > 0 || this.won ? 1 : 0; this.up = lerp(this.up, want, 1 - Math.exp(-dt * 9)); }
+  hint(solve) { return !solve ? this.tool('plus') : this.tool(this.n < this.q.n ? 'plus' : this.n > this.q.n ? 'minus' : 'ok'); }
+  draw(c) {
+    const g = this.geo(), { s } = g; meadow(c, g.h * (g.wide ? .42 : .2));
+    for (let i = 0; i < this.q.n; i++) { const hidden = this.q.show === 'zahl' && !this.out && !this.won; if (hidden) break; const [x, y] = this.spot(i), fed = i < this.fed; if (this.q.show !== 'da') oval(c, x, y, 52 * s, 15 * s, '#6b4a30'); c.save(); c.beginPath(); c.rect(x - 80 * s, y - 170 * s, 160 * s, 172 * s); c.clip(); const m = this.fed && !fed && this.mood === 'sad' ? 'sad' : fed ? 'joy' : 'smile'; spr(c, 'bunny-' + m, x, y + (1 - this.up) * 168 * s - (fed ? Math.abs(Math.sin(G.T * 8 + i)) * 8 * s : 0), s * .92); if (fed) spr(c, 'carrot', x + 34 * s, y - 4 * s, s * .9); c.restore(); }
+    if (this.q.show === 'zahl' && !this.out && !this.won) { const k = clamp(s * 1.5, .7, 1.3), y = g.by; oval(c, g.cx, y, 150 * k, 78 * k, '#8fcb68'); oval(c, g.cx, y - 4 * k, 42 * k, 36 * k, '#6b4a30'); c.fillStyle = '#a4db7d'; c.fillRect(g.cx - 160 * k, y, 320 * k, 82 * k); path(c, 9 * k, '#a0744b', [g.cx + 96 * k, y], [g.cx + 96 * k, y - 90 * k]); box(c, g.cx + 56 * k, y - 150 * k, 80 * k, 74 * k, 12, PAPER, 4); text(c, this.q.n, g.cx + 96 * k, y - 113 * k, 54 * k); spr(c, 'bunny-smile', g.cx, y + 2, .4 * k); }
+    // Kiste mit zehn Fächern: Fünf sind auf einen Blick zu sehen
+    const k = g.ks, kx = g.kx, ky = g.ky, left = this.n - this.fed; box(c, kx - 86 * k, ky - 84 * k, 172 * k, 84 * k, 10, '#dba466', 4); for (let i = 0; i < 10; i++) { const [x, y] = this.slot(i); box(c, x - 14 * k, y - 32 * k, 28 * k, 34 * k, 6, '#f6dcb4', 2); if (i < left) spr(c, 'carrot', x, y + 2 * k, k * .72 * (i === left - 1 ? 1 + this.pop * .3 : 1)); }
+    const hx = g.wide ? kx + 128 * k : kx + 128 * k; petArt(c, 'igel', this.mood, Math.min(hx, G.W - 36), ky - this.hop(), .62 * k); if (!g.wide) drawFox(c, look(G.P), this.won ? 'joy' : 'smile', Math.max(36, kx - 128 * k), ky - this.hop(1), .6 * k);
+    this.tray(c); if (this.won) { const H = this.trayH - G.bottom; spr(c, 'carrot', G.W / 2 - 34, G.H - this.trayH + H / 2 + 24, 1.1); text(c, this.q.n, G.W / 2 + 26, G.H - this.trayH + H / 2, 50); }
+  }
+}
+
+/* ---------- Floß: Es fährt nur, wenn beide Seiten gleich schwer sind ---------- */
+const WATER = .6;
+class Raft extends Task {
+  raft() { const h = G.H - this.trayH; return { h, w: Math.min(G.W * .42, h * .85, 330), x: G.W / 2 + (this.won ? Math.max(0, G.T - this.won - 1) ** 2 * 260 : 0), y: h * (G.W > G.H ? .76 : .66) }; }
+  water(c) { const g = this.raft(), y = g.y - 40; meadow(c, y * .75); c.fillStyle = '#3fb4c9'; c.fillRect(0, y, G.W, G.H); path(c, 7, '#7cc254', [0, y], [G.W, y]); waves(c, y + 24, g.h + 40); }
+  deck(c, f) { const g = this.raft(); c.save(); c.translate(g.x, g.y + Math.sin(G.T * 1.5) * 2); c.rotate(this.lean || 0); f(g); for (let i = -4; i < 4; i++) box(c, i * g.w / 4 + 1, 0, g.w / 4 - 2, 24, 9, i % 2 ? '#c07a4a' : '#a5673f', 3); box(c, -5, -14, 10, 38, 4, '#ffd23f', 3); c.restore(); }
+}
+export class Floss extends Raft {
+  constructor(done, task) { super('floss', done, floss, task); this.r = [...this.q.start]; this.still = 0; }
+  get live() { return this.q.live; }
+  tools() { return this.tiles(this.q.sizes.map(v => ({ id: 'v' + v, act: () => this.add(v), draw: (c, w, h) => this.thing(c, v, 0, h * .34, Math.min(w / 70, h / 84)) })), this.live ? null : () => this.check()); }
+  thing(c, v, x, y, s) { if (!this.q.blocks) return spr(c, 'mouse-smile', x, y, s * .58); const a = 46 * s, h = a * (.55 + v * .11); box(c, x - a / 2, y - h, a, h, 7, ROD[v], 3); dot(c, x, y - h / 2, a * .27, PAPER); num(c, v, x, y - h / 2, a * .42); }
+  add(v) { if (sum(this.r) + v > 12 || this.r.length > 9) return sfx.no(); this.r.push(v); sfx.count(sum(this.r)); this.still = 0; if (this.live && sum(this.r) > sum(this.q.left) && !this.over) { this.over = true; this.misses++; } }
+  place(list, side, i) { const g = this.raft(), cols = this.q.blocks ? 3 : 3, s = Math.min(g.w / (cols * 64), (g.y - G.top - 30) / 330), r = Math.floor(i / cols), n = Math.min(cols, list.length - r * cols); let up = 0; if (this.q.blocks) { for (let j = i % cols; j < i; j += cols) up += 46 * s * (.55 + list[j] * .11) + 2; } else up = r * 52 * s; return [side * g.w * .52 + (i % cols - (Math.min(cols, this.q.blocks ? Math.min(cols, list.length) : n) - 1) / 2) * 62 * s, -up, s]; }
+  down(X, Y) { if (this.busy) return; const g = this.raft(); for (let i = this.r.length - 1; i >= 0; i--) { const [x, y, s] = this.place(this.r, 1, i); if (Math.abs(X - g.x - x) < Math.max(24, 30 * s) && Y < g.y + y + 12 && Y > g.y + y - 62 * s) { if (i < this.q.start.length) return sfx.no(); this.r.splice(i, 1); sfx.boing(); this.still = 0; return; } } }
+  get diff() { return sum(this.r) - sum(this.q.left); }
+  async check() { if (this.busy) return; this.busy = true; this.test = true; await this.wait(1100); if (!this.diff) { const g = this.raft(); return this.win(g.x, g.y - 60); } await this.fail(); this.test = false; }
+  update(dt) { const show = this.live || this.test, t = show ? clamp(this.diff * .055, -.2, .2) : 0; this.lean = lerp(this.lean || 0, t + Math.sin(G.T * 1.2) * .006, 1 - Math.exp(-dt * 5)); if (this.live && !this.busy && !this.diff && (this.still += dt) > .8) { const g = this.raft(); this.win(g.x, g.y - 60); } }
+  hint(solve) { const s = this.q.sizes, d = -this.diff; if (!solve) return this.tool('v' + s[Math.floor(G.T / 3) % s.length]); if (!d) return this.tool('ok') || { x: G.W / 2, y: this.trayH ? G.H - this.trayH - 20 : 0 }; const v = s.filter(v => canFill(d - v, s)).sort((a, b) => b - a)[0]; if (v) return this.tool('v' + v); const g = this.raft(), [x, y, k] = this.place(this.r, 1, this.r.length - 1); return { x: g.x + x, y: g.y + y - 20 * k }; }
+  draw(c) {
+    this.water(c); const g = this.raft(), tie = !this.live && !this.test && !this.won; if (tie) for (const x of [-1, 1]) { path(c, 9, '#a0744b', [g.x + x * g.w * 1.04, g.y + 50], [g.x + x * g.w * 1.04, g.y - 46]); path(c, 4, '#f6dcb4', [g.x + x * g.w * 1.04, g.y - 26], [g.x + x * g.w * .96, g.y + 8]); }
+    this.deck(c, () => { this.q.left.forEach((v, i) => { const [x, y, s] = this.place(this.q.left, -1, i); this.thing(c, v, x, y - this.hop(i), s); }); this.r.forEach((v, i) => { const [x, y, s] = this.place(this.r, 1, i); this.thing(c, v, x, y - this.hop(i), s); }); });
+    const s = clamp(g.h / 560, .5, .8); petArt(c, 'igel', this.mood, G.W - 76 * s, g.h - 6, s); drawFox(c, look(G.P), this.won ? 'joy' : 'smile', 66 * s, g.h - 6, s * .9);
+    this.tray(c); if (this.won) { const H = this.trayH - G.bottom, t = this.q.blocks ? `${this.q.left.join(' + ')} = ${this.r.join(' + ')}` : `${sum(this.q.left)} = ${sum(this.r)}`; text(c, t, G.W / 2, G.H - this.trayH + H / 2, Math.min(H * .4, G.W / t.length * 1.5)); }
+  }
+}
+
+/* ---------- Entdeckerort Bach: alle verschiedenen Brücken finden ---------- */
+export class Bruecken extends Bach {
+  constructor(done) { const F = G.P.found.bach; if (F.n > 4 && F.list.length >= ways(F.n)) F.list = []; super(done, { n: F.n, sizes: Array.from({ length: F.n }, (_, i) => i + 1), start: [] }); this.kind = 'bruecken'; this.F = F; this.mark = null; }
+  get label() { return false; }
+  lay(v) { if (v > this.q.n - sum(this.laid)) { super.lay(v); this.misses = 0; } else super.lay(v); }
+  async full() {
+    this.busy = true; const k = bridgeKey(this.laid), F = this.F, i = F.list.indexOf(k); await this.wait(350);
+    if (i < 0) { F.list.push(k); save(); sfx.gift(); const [x, y, w] = this.cell(F.list.length - 1); burst(x + w / 2, y, 16); this.mark = { i: F.list.length - 1, t: 1 }; } else { sfx.boing(); this.mark = { i, t: 1, old: true }; }
+    G.P.first.bruecken = 1; await this.wait(900); if (F.list.length < ways(F.n)) { this.laid = []; this.busy = false; this.idle = 0; return; }
+    this.won = G.T; this.mood = 'joy'; sfx.win(); burst(G.W / 2, G.H * .4, 40, { v: 420 }); await this.wait(2600); const gold = F.n === 4 && !F.done; if (F.n < 5) { F.n++; F.list = []; } if (gold) F.done = true; save(); this.done(gold ? 'gold' : null);
+  }
+  cell(i) { const n = ways(this.q.n), left = this.btnR() * 2 + 24 + G.left, W = G.W - left - 14, cols = G.W > G.H ? Math.min(8, n) : Math.min(n > 8 ? 4 : 2, n), cw = Math.min(W / cols, 190), rows = Math.ceil(n / cols), ch = Math.min(40, (this.geo().y - 100) / rows), x = left + (i % cols) * cw, y = G.top + 16 + Math.floor(i / cols) * ch; return [x, y, cw - 8, ch - 8]; }
+  hint(solve) { const s = this.q.sizes, rest = this.q.n - sum(this.laid); if (!solve) return super.hint(false); for (const all of allBridges(this.q.n)) if (!this.F.list.includes(bridgeKey(all)) && all.length > this.laid.length && this.laid.every((v, i) => v === all[i])) return this.tool('b' + all[this.laid.length]); return rest && this.laid.length ? (g => ({ x: g.x + (sum(this.laid) - .5) * g.u, y: g.y + g.t / 2 }))(this.geo()) : this.tool('b' + s[0]); }
+  draw(c) { this.scene(c); this.friends(c); this.tray(c); if (this.mark) this.mark.t = Math.max(0, this.mark.t - .016); for (let i = 0; i < ways(this.q.n); i++) { const [x, y, w, h] = this.cell(i), b = this.F.list[i], j = this.mark?.i === i ? this.mark.t : 0; c.save(); c.translate(x + (this.mark?.old ? Math.sin(j * 30) * 6 * j : 0), y - (this.mark?.old ? 0 : j * 6)); box(c, 0, 0, w, h, 8, b ? '#fff4dc' : 'rgba(255,255,255,.45)', b ? 2.5 : 2); if (b) { let at = 5; const u = (w - 10) / this.q.n; for (const v of b.split('').map(Number)) { board(c, v, at, 5, u, h - 10); at += v * u; } } c.restore(); } }
+}
+const allBridges = n => n ? Array.from({ length: n }, (_, i) => i + 1).flatMap(v => allBridges(n - v).map(r => [v, ...r])) : [[]];
+
+/* ---------- Entdeckerort Floß: Weit außen zählt ein Frosch mehr ---------- */
+export class Hebel extends Raft {
+  constructor(done) { const F = G.P.found.hebel; super('hebel', done, null, F.i < HEBEL.length ? HEBEL[F.i] : hebelRandom()); this.F = F; this.on = []; this.still = 0; this.tries = 0; }
+  tools() { return []; }
+  seat(d) { return d * this.raft().w / 4.5; }
+  down(X) { if (this.busy) return; const g = this.raft(), d = Math.round((X - g.x) / (g.w / 4.5)); if (d < 1 || d > 4) return; if (this.on.includes(d)) { this.on = this.on.filter(v => v !== d); sfx.boing(); } else { if (this.on.length >= this.q.k) this.on.shift(); this.on.push(d); sfx.count(d * 2); this.tries++; } this.still = 0; }
+  get diff() { return this.on.length < this.q.k ? torque(this.on) - torque(this.q.left) : torque(this.on) - torque(this.q.left); }
+  update(dt) { this.lean = lerp(this.lean || 0, clamp(this.diff * .045, -.2, .2) + Math.sin(G.T * 1.2) * .005, 1 - Math.exp(-dt * 5)); if (!this.busy && !this.diff && (this.still += dt) > .9) this.balanced(); }
+  async balanced() { this.busy = true; this.won = G.T; this.mood = 'joy'; sfx.win(); const g = this.raft(), F = this.F; burst(g.x, g.y - 60, 30, { v: 360 }); G.P.first.hebel = 1; F.i++; const gold = F.i >= HEBEL.length && !F.done; if (gold) F.done = true; save(); await this.wait(2400); if (gold) return this.done('gold'); if (F.i < HEBEL.length) { this.q = HEBEL[F.i]; this.on = []; this.won = null; this.mood = 'smile'; this.busy = false; this.still = 0; this.idle = 0; this.tries = 0; } else this.done(null); }
+  hint(solve) { const g = this.raft(); if (!solve && this.tries < 6) return { x: g.x + this.seat(1 + Math.floor(G.T / 2) % 4), y: g.y - 20 }; const bad = this.on.find(d => !this.q.sol.includes(d)), d = bad ?? this.q.sol.find(d => !this.on.includes(d)); return d ? { x: g.x + this.seat(d), y: g.y - 20 } : null; }
+  draw(c) {
+    this.water(c); const g = this.raft(), s = Math.min(g.w / 4.5 / 88, .62);
+    this.deck(c, () => { for (const a of [-1, 1]) for (let d = 1; d <= 4; d++) { const x = a * this.seat(d); if (a > 0) { c.globalAlpha = this.on.includes(d) ? 0 : .55 + Math.sin(G.T * 3) * .15; oval(c, x, -8, g.w / 11, 9, PAPER); c.globalAlpha = 1; } for (let i = 0; i < d; i++) dot(c, x + (i - (d - 1) / 2) * Math.min(9, g.w / 32), 38, Math.min(4, g.w / 70), PAPER, 1.5); }
+      const at = {}; for (const d of this.q.left) { const n = at[d] = (at[d] || 0) + 1; spr(c, 'frog-' + (this.won ? 'joy' : 'smile'), -this.seat(d), -(n - 1) * 84 * s - this.hop(n), s); } for (const d of this.on) spr(c, 'frog-' + (this.won ? 'joy' : 'smile'), this.seat(d), -this.hop(d), s); });
+    const k = clamp(g.h / 560, .5, .8); petArt(c, 'igel', this.mood, G.W - 76 * k, g.h - 6, k); drawFox(c, look(G.P), this.won ? 'joy' : 'smile', 66 * k, g.h - 6, k * .9);
+    this.tray(c); const H = this.trayH - G.bottom, y = G.H - this.trayH + H / 2, n = this.q.k - this.on.length; for (let i = 0; i < n; i++) spr(c, 'frog-smile', G.W / 2 + (i - (n - 1) / 2) * 84, y + 30, .62); const m = HEBEL.length; for (let i = 0; i < m; i++) dot(c, G.W / 2 + (i - (m - 1) / 2) * 24, G.H - this.trayH + H - 22, 6, i < this.F.i ? '#ffd23f' : '#e6dcc8', 2);
+  }
+}

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Fuchshafen: Probestück</title>
+<meta name="claude:search" content="Mathespiel für Kinder mit zwei Spielinseln: Kisten mit dem Kran laden und Häuser aus Würfeln bauen. Ein Fuchs sammelt Geschenke.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+:root { color-scheme: light; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); --ink: #24405a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #6fc8f2; overscroll-behavior: none; }
+body { font: 17px/1.5 ui-rounded, "Arial Rounded MT Bold", Nunito, system-ui, sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#wait { position: fixed; inset: 0; display: grid; place-items: center; }
+#wait i { width: 56px; height: 56px; border-radius: 50%; background: #ffd23f; animation: puls 1s ease-in-out infinite alternate; }
+@keyframes puls { to { transform: scale(1.35); } }
+#parents { position: fixed; inset: 0; overflow-y: auto; background: #fffaf0; }
+#parents[hidden] { display: none; }
+.sheet { max-width: 640px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 18px 40px; }
+.gate { display: grid; gap: 12px; justify-items: center; }
+header, .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+h1 { font-size: 30px; margin: 0; } h2 { font-size: 20px; margin: 28px 0 4px; } h3 { font-size: 17px; margin: 12px 0 0; } p { margin: 6px 0; }
+.row { margin-top: 10px; justify-content: flex-start; }
+button, input { font: inherit; color: inherit; min-height: 48px; padding: 8px 16px; border: 2px solid var(--ink); border-radius: 14px; background: #fff; }
+button { cursor: pointer; } button.main { background: #7ed957; } button.danger { border-color: #b3263c; color: #b3263c; }
+input { width: 140px; text-align: center; font-size: 22px; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Spiel"></canvas>
+<div id="wait"><i></i></div>
+<div id="parents" hidden></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
