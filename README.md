@@ -7,7 +7,7 @@ Mathe-Spielinseln für Kinder von 4 bis 10 Jahren. Jede Insel ist fast ein eigen
 | Heimatinsel | Zuhause des Fuchses, ohne Aufgaben: Haus, Boote, Sterne, Freunde und Platz für alle Geschenke |
 | Igelinsel | Bach überbrücken (Zerlegen), Kaninchen füttern (Zählen), Floß (gleich viele), zwei Entdeckerorte für Größere, dazu das Spielhaus: Memory mit dem Igel, Finde das Paar und Seifenblasen |
 | Waldinsel | Ab 4: Sortieren, Glühwürmchen (Mengen auf einen Blick), Vogelbaum (dazu, weg, verdoppeln), Specht (mit den Ohren zählen), Wippe (mehr, weniger, Menge bleibt gleich) |
-| Strandinsel | Ab 4: nach Plan legen (Lage), Treppe (nach Größe ordnen), der Erste bis Zehnte, Glückskisten (beste Chance) |
+| Strandinsel | Ab 4: nach Plan legen (Lage), Treppe (nach Größe ordnen), der Erste bis Zehnte, Glücksbeutel (beste Chance) |
 | Eisinsel | Weg zum Eisladen (Lage, Planen), Eisschollen (Zahlenfolgen), Eisbecher (Reihenfolge, Teil und Ganzes), Maschine (eins mehr, eins weniger, rückwärts denken), ein Entdeckerort: alle Becher mit zwei Kugeln, dazu die Rutsche |
 | Kisteninsel | Schiffe mit dem Kran beladen: Zehner und Einer, Ergänzen |
 | Bauinsel | Würfelhäuser nach Bild oder Zahlenplan: räumliches Denken. Farben zur Auswahl gibt es nur, wenn das Bild verschiedene zeigt, und dann zählen sie auch. Der Hammer nimmt den obersten Block weg |
@@ -63,7 +63,7 @@ Grundlage sind Igels Heimweg (25 Fähigkeiten) und slides&ice. Hier steht, wo je
 | Der Erste, Zweite, Dritte | Ententeich | Paket-Zug | Strandinsel: der Erste bis Zehnte |
 | Links, rechts, nach Plan | Strand | Bauplanbrücke | Strandinsel: Plan, Eisinsel: Weg |
 | Formen, Muster, Spiegeln | Erdhaus, Seerosenteich, Falterwiese | Stein-, Planken-, Schmetterlingsbrücke | Spiegelinsel |
-| Zufall | – | Kugelbrücke | Strandinsel: Glückskisten |
+| Zufall | – | Kugelbrücke | Strandinsel: Glücksbeutel |
 | Memory, Finde das Paar, Seifenblasen | Igels Haus | Spielhaus | Igelinsel: Spielhaus |
 | Rutschen | – | nach jedem Hindernis | Eisinsel: Rutsche |
 

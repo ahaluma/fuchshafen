@@ -1,4 +1,4 @@
-// Strandinsel: nach Plan legen, Stufen ordnen, der Erste bis Zehnte, die beste Kiste finden.
+// Strandinsel: nach Plan legen, Stufen ordnen, der Erste bis Zehnte, den Beutel mit der besten Chance finden.
 import { drawFox, spr } from './art.js';
 import { sfx } from './audio.js';
 import { G, INK, PAPER, box, burst, clamp, dot, ease, lerp, look, oval, path, poly, sky, text, waves } from './core.js';
@@ -86,22 +86,40 @@ export class Platz extends Frei {
   }
 }
 
-/* ---------- Glück: In welcher Kiste ist die Chance am besten? ---------- */
+/* ---------- Glücksbeutel wie in Fuchsinseln: Aus welchem Beutel zieht Pip am ehesten eine goldene Kugel? ---------- */
 const perle = (c, x, y, r, gold) => { dot(c, x, y, r, gold ? '#ffc933' : '#9fb4c4', Math.max(1.5, r * .14)); oval(c, x - r * .3, y - r * .35, r * .25, r * .16, 'rgba(255,255,255,.8)'); };
+/** Beutel mit Schnur, unten Mitte bei x,y. */
+const beutel = (c, x, y, w, h, hot, l = 4) => {
+  const t = y - h; c.beginPath(); c.moveTo(x - w * .2, t + h * .17); c.bezierCurveTo(x - w * .62, t + h * .4, x - w * .56, y, x - w * .36, y); c.lineTo(x + w * .36, y); c.bezierCurveTo(x + w * .56, y, x + w * .62, t + h * .4, x + w * .2, t + h * .17); c.quadraticCurveTo(x + w * .3, t + h * .06, x + w * .27, t + 3); c.quadraticCurveTo(x, t + h * .09, x - w * .27, t + 3); c.quadraticCurveTo(x - w * .3, t + h * .06, x - w * .2, t + h * .17); c.closePath();
+  c.fillStyle = hot ? '#f1e9ff' : PAPER; c.fill(); c.lineWidth = hot ? l * 1.5 : l; c.strokeStyle = hot ? '#6b4fb0' : INK; c.lineJoin = 'round'; c.stroke(); path(c, l * 1.7, '#c98512', [x - w * .22, t + h * .17], [x + w * .22, t + h * .17]);
+};
+const ZUEGE = 12;
 export class Glueck extends Frei {
-  constructor(done, task) { super('glueck', done, MACH.glueck, task); this.zug = []; this.wahl = -1; }
-  geo() { const f = this.feld(), n = this.q.k.length, w = Math.min(f.w / n, f.h * .95, 260); return { f, n, w, h: Math.min(f.h * .56, 220), y: f.y + f.h * .98, x: i => f.cx + (i - (n - 1) / 2) * w }; }
-  async down(X, Y) {
-    if (this.busy) return; const g = this.geo(), i = this.q.k.findIndex((_, i) => Math.abs(X - g.x(i)) < g.w * .46); if (i < 0 || Y < g.y - g.h - 30) return; this.busy = true; this.wahl = i; this.zug = []; const [a, b] = this.q.k[i], n = a + b;
-    // Fünf Züge mit Zurücklegen. Der Zufall bleibt echt, geprüft wird nur die Chance.
-    for (let k = 0; k < 5; k++) { const gold = Math.random() * n < a; this.zug.push(gold); (gold ? sfx.ding : sfx.hop)(); await this.wait(330); }
-    if (this.judge(i).ok) return this.win(g.x(i), g.y - g.h); this.miss(); await this.wait(1100); this.zug = []; this.wahl = -1; this.mood = 'smile'; this.busy = false; this.idle = 0;
+  constructor(done, task) {
+    super('glueck', done, MACH.glueck, task); this.zug = []; this.wahl = -1;
+    this.kugeln = this.q.k.map(([a, b]) => { const l = Array.from({ length: a + b }, (_, i) => i < a); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; });
   }
-  hint(solve) { const g = this.geo(), i = solve ? this.q.k.findIndex((_, i) => this.judge(i).ok) : Math.floor(G.T / 2) % g.n; return { x: g.x(i), y: g.y - g.h * .5 }; }
+  get sicher() { return this.q.k.some(([, b]) => !b); }
+  geo() { const f = this.feld(), n = this.q.k.length, tafel = 56, bar = clamp(f.h * .09, 20, 30), h = Math.min(f.h - tafel - bar - 20, 300), w = Math.min((f.w - (n - 1) * 12) / n, h * 1.1, 260), gap = Math.min(34, n > 1 ? (f.w - n * w) / (n - 1) : 0); return { f, n, tafel, bar, w, h, y: f.y + f.h - bar - 8, x: i => f.cx + (i - (n - 1) / 2) * (w + gap) }; }
+  /** Plätze für n Kugeln. In allen Beuteln sind die Kugeln gleich groß. */
+  plaetze(n, x, y) { const { w, h } = this.geo(), most = Math.max(...this.kugeln.map(k => k.length)); let r = 0, per = 1; for (let k = 1; k <= Math.max(3, most); k++) { const q = Math.min(w * .8 / k, h * .66 / Math.ceil(most / k), w * .27) / 2; if (q > r + .01 || (q > r - .01 && k < 4)) { r = q; per = k; } } return Array.from({ length: n }, (_, i) => { const row = Math.floor(i / per), k = Math.min(per, n - row * per); return [x + (i % per - (k - 1) / 2) * r * 2, y - h * .06 - r - row * r * 2, r * .92]; }); }
+  async down(X, Y) {
+    if (this.busy) return; const g = this.geo(), i = this.q.k.findIndex((_, i) => Math.abs(X - g.x(i)) < g.w / 2 + 5); if (i < 0 || Y < g.y - g.h - 6) return; this.busy = true; this.wahl = i;
+    // Nach einem Fehler zeigen gleich lange Balken, wie groß der goldene Anteil in jedem Beutel ist.
+    if (!this.judge(i).ok) { this.miss(); await this.wait(1500); this.wahl = -1; this.mood = 'smile'; this.busy = false; this.idle = 0; return; }
+    // Gewertet ist schon. Erst jetzt zieht Pip, und jede Kugel kommt zurück: So sieht das Kind, wie oft Gold wirklich kommt.
+    this.mood = 'joy'; sfx.pick(); const k = this.kugeln[i]; for (let j = 0; j < ZUEGE; j++) { const gold = k[Math.floor(Math.random() * k.length)]; this.zug.push(gold); (gold ? sfx.ding : sfx.tap)(); await this.wait(130); } this.win(g.x(i), g.y - g.h * .6);
+  }
+  hint(solve) { const g = this.geo(), i = solve ? this.q.k.findIndex((_, i) => this.judge(i).ok) : Math.floor(G.T / 2) % g.n; return { x: g.x(i), y: g.y - g.h * .3 }; }
+  tafel(c) {
+    const { f } = this.geo(), y = f.y + 28; if (this.zug.length) { const r = Math.min(f.w / ZUEGE / 2.5, 14), W = ZUEGE * r * 2.2 + 20; box(c, f.cx - W / 2, y - r - 8, W, r * 2 + 16, r + 8, PAPER, 3); this.zug.forEach((z, j) => perle(c, f.cx + (j - (ZUEGE - 1) / 2) * r * 2.2, y, r, z)); return; }
+    // Gold mit Haken: kommt sicher. Gold mit Pfeil nach oben: die beste Chance.
+    box(c, f.cx - 62, f.y, 124, 56, 16, PAPER, 4); perle(c, f.cx - 27, y, 18, true); const X = f.cx + 27; if (this.sicher) { c.lineCap = 'round'; path(c, 7, '#2f9e44', [X - 14, y], [X - 3, y + 11], [X + 15, y - 12]); } else { c.fillStyle = '#2f9e44'; c.beginPath(); for (const [a, b] of [[0, -20], [18, 0], [7, 0], [7, 19], [-7, 19], [-7, 0], [-18, 0]]) c.lineTo(X + a, y + b); c.fill(); }
+  }
   draw(c) {
-    const g = this.geo(), q = this.q, { f, w, h, y } = g; strand(c, G.H * .42); this.paar(c, PIP); box(c, f.cx - 84, f.y, 168, 54, 16, PAPER, 4); perle(c, f.cx - 48, f.y + 27, 17, true); text(c, '?', f.cx - 4, f.y + 28, 34); for (let i = 0; i < 3; i++) oval(c, f.cx + 34 + i * 16, f.y + 27, 5, 5, ['#ffc933', '#9fb4c4', '#ffc933'][i]);
-    q.k.forEach(([a, b], i) => { const x = g.x(i), on = this.wahl === i, W = w * .8, k = on && !this.won && this.zug.length < 5 ? Math.sin(G.T * 40) * 4 : 0; box(c, x - W / 2 + k, y - h, W, h, 16, 'rgba(214,240,250,.95)', on ? 6 : 4, this.won && on ? '#35b36b' : INK); box(c, x - W / 2 - 6 + k, y - h - 8, W + 12, 18, 8, '#c98f5e', 3); const n = a + b, cols = n > 4 ? 3 : 2, rows = Math.ceil(n / cols), r = Math.min(W / cols * .38, (h - 26) / rows * .42, 27); for (let j = 0; j < n; j++) { const s = (j * 3 + i) % n, gold = n % 3 ? s < a : j % n < a; perle(c, x + k + (j % cols - (Math.min(cols, n - Math.floor(j / cols) * cols) - 1) / 2) * r * 2.25, y - r - 9 - Math.floor(j / cols) * r * 2.15, r, gold); } });
-    if (this.zug.length) { const x = g.x(this.wahl), r = Math.min(w * .075, 15); this.zug.forEach((z, j) => perle(c, x + (j - 2) * r * 2.3, y - h - 26 - r - this.hop(j), r, z)); }
+    const g = this.geo(), { w, h, y } = g; strand(c, G.H * .42); this.paar(c, PIP);
+    this.q.k.forEach(([a, b], i) => { const on = this.wahl === i, x = g.x(i) + (on && this.mood === 'sad' ? Math.sin(G.T * 40) * 4 : 0); beutel(c, x, y, w, h, on); const l = this.kugeln[i]; this.plaetze(l.length, x, y).forEach(([X, Y, r], j) => perle(c, X, Y, r, l[j])); if (this.misses) { const W = w * .86, X = x - W / 2, Y = y + 7, A = W * a / (a + b); box(c, X, Y, W, g.bar - 6, 5, '#9fb4c4', 0); if (a) box(c, X, Y, A, g.bar - 6, 5, '#ffc933', 0); c.strokeStyle = INK; c.lineWidth = 3; c.strokeRect(X, Y, W, g.bar - 6); if (a && b) path(c, 3, INK, [X + A, Y], [X + A, Y + g.bar - 6]); } });
+    this.tafel(c);
   }
 }
 
@@ -110,7 +128,7 @@ export const ORTE_STRAND = {
   plan: { art: c => { for (let i = 0; i < 3; i++) box(c, -84 + i * 57, -46, 53, 44, 9, '#fbeec9', 3, '#c9a765'); ding(c, 0, -57, -24, 17); ding(c, 2, 57, -24, 16); }, zeichen: c => { ding(c, 0, -20, -43, 15); ding(c, 1, 20, -42, 15); } },
   treppe: { art: c => { [22, 44, 66, 88].forEach((h, i) => box(c, -84 + i * 42, -h, 40, h, 6, HOLZ[i + 1], 4)); }, zeichen: c => { [12, 22, 34].forEach((h, i) => box(c, -24 + i * 17, -27 - h, 15, h, 3, HOLZ[i + 1], 2.5)); } },
   platz: { art: c => { path(c, 6, INK, [-92, 0], [-92, -88]); poly(c, '#e8435a', 3, [-92, -88], [-54, -74], [-92, -60]); [0, 1, 2].forEach(i => spr(c, 'frog-smile', -50 + i * 60, 0 - Math.max(0, Math.sin(G.T * 3 + i)) * 6, .52)); }, zeichen: c => text(c, '3.', 0, -42, 32) },
-  glueck: { art: c => { for (const [x, l] of [[-46, [1, 1, 0]], [46, [0, 1, 0]]]) { box(c, x - 38, -70, 76, 70, 10, 'rgba(214,240,250,.95)', 4); box(c, x - 43, -78, 86, 14, 6, '#c98f5e', 3); l.forEach((g, i) => perle(c, x + (i < 2 ? i * 30 - 15 : 0), i < 2 ? -18 : -44, 13, g)); } }, zeichen: c => { perle(c, -14, -43, 13, true); text(c, '?', 16, -42, 30); } },
+  glueck: { art: c => { for (const [x, l] of [[-46, [1, 1, 0]], [46, [0, 1, 0]]]) { beutel(c, x, 0, 84, 96, false, 3); l.forEach((g, i) => perle(c, x + (i < 2 ? i * 28 - 14 : 0), i < 2 ? -20 : -45, 13, g)); } }, zeichen: c => { perle(c, -14, -43, 13, true); c.fillStyle = '#2f9e44'; c.beginPath(); for (const [a, b] of [[0, -14], [13, 0], [5, 0], [5, 14], [-5, 14], [-5, 0], [-13, 0]]) c.lineTo(17 + a, -43 + b); c.fill(); } },
 };
 /** Kleines Bild für die Seekarte. */
 export const kartenbild = c => { spr(c, 'palm', -108, 20, .75); [18, 34, 50].forEach((h, i) => box(c, -62 + i * 30, 20 - h, 28, h, 5, HOLZ[i + 1], 3.5)); ding(c, 0, 48, 20, 17); ding(c, 2, 24, 50, 15); ding(c, 3, -40, 46, 15); spr(c, PIP + '-smile', 96, 48, .62); };
