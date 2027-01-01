@@ -9,6 +9,7 @@ Mathe-Spielinseln für Kinder von 4 bis 10 Jahren. Jede Insel ist fast ein eigen
 | Eisinsel | Weg zum Eisladen (Lage, Planen), Eisschollen (Zahlenfolgen), Eisbecher (Reihenfolge, Teil und Ganzes), ein Entdeckerort: alle Becher mit zwei Kugeln |
 | Kisteninsel | Schiffe mit dem Kran beladen: Zehner und Einer, Ergänzen |
 | Bauinsel | Würfelhäuser nach Bild oder Zahlenplan: räumliches Denken. Die Farben der Blöcke sind frei, der Hammer nimmt den obersten weg |
+| Obstinsel | Beete (Einmaleins), gerecht teilen, Marktstand (Geld), ein Entdeckerort: Welche Reihen gehen auf? |
 
 ## Starten
 
@@ -36,7 +37,7 @@ Jede Aufgabe wird rückwärts gebaut: zuerst die Lösung (`sol`), daraus die Auf
 
 ## Regeln für neue Inseln
 
-Eine Insel braucht: einen Eintrag in `ISLES` und `FREUNDE` (`js/logic.js`), Aufgaben in `js/aufgaben-inseln.js`, eine Datei mit den Spielen auf Grundlage von `js/task.js` (Vorbild `js/eis.js`), Plätze in `js/isle.js`, ein Bild auf der Seekarte (`js/map.js`), Startstufen in `js/lernen.js`, Texte und die Dateiliste in `sw.js`.
+Eine Insel braucht: einen Eintrag in `ISLES` und `FREUNDE` (`js/logic.js`), Aufgaben in `js/aufgaben-inseln.js`, eine Datei mit den Spielen auf Grundlage von `js/task.js` (Vorbilder `js/eis.js` und `js/obst.js`, Zahleneingabe über `Zahlen`), Plätze in `js/isle.js`, ein Bild auf der Seekarte (`js/map.js`), Startstufen in `js/lernen.js`, Texte und die Dateiliste in `sw.js`.
 
 - Im Spiel stehen keine Wörter, nur Ziffern und Zeichen. Text gibt es nur im Profil, auf der Elternseite (1,5 Sekunden drücken) und beim Hinweis zum Drehen.
 - Keine Uhr, kein Verlieren, keine Käufe. Fehler zeigt die Spielwelt selbst.
@@ -57,6 +58,6 @@ Später geht es über Cloudflare, wie in `ADD-A-GAME.txt` im Repo `website` besc
 ## Tests
 
 - `npm test`: Logik
-- `node test/spielen-hafen.cjs 667 325`, `node test/spielen-igel.cjs 390 664`, `node test/spielen-eis.cjs 667 325` und `node test/spielen-heimat.cjs 667 325`: im Browser durchspielen (braucht Playwright), Bilder landen in `bilder/`
+- `node test/spielen-hafen.cjs 667 325`, `node test/spielen-igel.cjs 390 664`, `node test/spielen-eis.cjs 667 325`, `node test/spielen-obst.cjs 667 325` und `node test/spielen-heimat.cjs 667 325`: im Browser durchspielen (braucht Playwright), Bilder landen in `bilder/`
 
 Figuren, Töne und Zeichenstil stammen aus Fuchsinseln.

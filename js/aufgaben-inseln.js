@@ -1,6 +1,7 @@
 // Aufgaben der weiteren Inseln, nach derselben Regel: zuerst die Lösung (sol), daraus die Aufgabe, und ein Prüfer, der sol nicht kennt.
 // Jede Art hat fünf Stufen, im Code 0 bis 4.
-import { PRUEFER, gebaut, int, pickOf } from './aufgaben.js';
+import { PRUEFER, gebaut, int, pickOf, sum } from './aufgaben.js';
+const ok = d => ({ ok: d === 0, diff: d });
 const ja = b => ({ ok: !!b, diff: b ? 0 : 1 });
 export const mische = (a, r) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = int(r, 0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 /** Trägt Erzeuger und Prüfer einer Art ein. */
@@ -36,5 +37,23 @@ art('eis', (l, r) => { const n = [2, 3, 4, int(r, 4, 5), int(r, 5, 7)][l], sol =
   (q, a) => ja(q.card ? a.length === q.n && a.every((v, i) => v === q.card[i]) : a.length === q.n && a.filter(v => v === q.c).length === q.k));
 /** Entdeckerort: alle Becher mit zwei Kugeln aus n Sorten. */
 export const becherKey = a => [...a].sort().join(''), becherZahl = n => n * (n + 1) / 2, alleBecher = n => Array.from({ length: n }, (_, i) => i).flatMap(i => Array.from({ length: n - i }, (_, j) => [i, i + j]));
+
+/* ---------- Obstinsel ---------- */
+/** Beet mit a Reihen zu b Pflanzen. Antwort: [Zahl]. */
+art('beet', (l, r) => {
+  const a = [int(r, 2, 4), pickOf(r, [2, 5, 10, 3, 4]), int(r, 3, 9), int(r, 3, 9), int(r, 3, 8)][l], b = [int(r, 2, 5), int(r, 2, 9), int(r, 4, 9), int(r, 2, 9), int(r, 12, 19)][l]; return { a, b, p: a * b, luecke: l === 3, sol: [l === 3 ? b : a * b] };
+}, (q, [x]) => ok(q.luecke ? q.a * x - q.p : x - q.a * q.b));
+/** Gerecht teilen. hand: Stück für Stück verteilen, Antwort: Anzahl je Tier. Sonst Zahlen: [je Tier, Rest]. */
+const verteilt = (q, a) => ja(a.length === q.k && sum(a) === q.n && a.every(v => v === a[0]));
+art('teilen', (l, r) => { const k = [int(r, 2, 3), int(r, 3, 4), int(r, 2, 9), int(r, 2, 6), int(r, 3, 8)][l], s = [int(r, 2, 3), int(r, 2, 4), int(r, 3, 9), int(r, 2, 8), int(r, 11, 24)][l], rest = l === 3 ? int(r, 1, k - 1) : 0; return { n: k * s + rest, k, hand: l < 2, rest: l === 3, sol: l < 2 ? Array(k).fill(s) : l === 3 ? [s, rest] : [s] }; },
+  (q, a) => q.hand ? verteilt(q, a) : ja(a[0] * q.k + (a[1] || 0) === q.n && (a[1] || 0) < q.k));
+/** Zahlenwert legen: Stücke, die zusammen genau ziel ergeben. Gilt für Geld, Längen, Gewichte und Liter. */
+const legen = (q, a) => ok(sum(a) - q.ziel), lege = (r, teile, n) => Array.from({ length: n }, () => pickOf(r, teile)).sort((a, b) => b - a);
+art('markt', (l, r) => {
+  if (l === 3) { const back = lege(r, [1, 2, 5, 10], int(r, 2, 4)), z = sum(back), give = z < 18 ? pickOf(r, [20, 50]) : pickOf(r, [50, 100]); return { teile: [100, 200, 500, 1000, 2000], ziel: z * 100, preis: (give - z) * 100, gibt: give * 100, sol: back.map(v => v * 100) }; }
+  const teile = [[100, 200, 500], [100, 200, 500, 1000, 2000], [100, 200, 500, 1000, 2000, 5000], , [5, 10, 20, 50, 100, 200]][l], sol = lege(r, teile, int(r, 2, 3 + (l > 1))); return { teile, ziel: sum(sol), preis: sum(sol), sol };
+}, legen);
+/** Entdeckerort: n Pflanzen in gleich lange Reihen. Welche Reihenzahlen gehen auf? */
+export const BEETE = [6, 7, 12], teiler = n => Array.from({ length: n }, (_, i) => i + 1).filter(k => n % k === 0);
 
 export const NEU = Object.keys(MACH);

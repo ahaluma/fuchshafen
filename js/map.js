@@ -4,6 +4,7 @@ import { setSound, sfx } from './audio.js';
 import { G, INK, PAPER, Scene, box, clamp, dot, ease, go, lerp, look, oval, pallet, path, sky, text, waves } from './core.js';
 import { suggestIsle } from './lernen.js';
 import { EVERY, GIFTS, IDS, ISLES, RARE, allGifts, boatOf, boatsWaiting, houseWaiting, hutOf, nextGift, save, solved, stars, store, waiting } from './logic.js';
+import { ORTE_OBST } from './obst.js';
 import { laden } from './eis.js';
 import { drawBoat } from './sterne.js';
 import { t } from './texte.js';
@@ -12,12 +13,13 @@ import { crane, cubesArt, gift, petArt, shadow } from './things.js';
 const ART = {
   igel(c) { spr(c, 'tree', -104, 22, .8); oval(c, 6, 44, 62, 16, '#3fb4c9'); box(c, -56, 32, 62, 15, 5, '#ff6b5e'); box(c, 6, 32, 62, 15, 5, '#7ed957'); petArt(c, 'igel', 'smile', 0, 14, .8); spr(c, 'bunny-smile', 100, 42, .6); },
   eis(c) { spr(c, 'snowpine', -112, 20, .7); laden(c, -14, 34, .95); spr(c, 'seal-smile', 82, 48, .6); },
+  obst(c) { spr(c, 'tree', -112, 20, .75); c.save(); c.translate(-8, 42); c.scale(.85, .85); ORTE_OBST.markt.art(c); c.restore(); spr(c, 'monkey-smile', 96, 50, .62); },
   cargo(c) { crane(c, -62, 6, 104, 62, 34, -56); pallet(c, 2, 12, 74); pallet(c, 2, -21, 74); pallet(c, -30, 42, 74); spr(c, 'palm', -118, 22, .6); spr(c, 'penguin-smile', 92, 48, .62); },
   cubes(c) { spr(c, 'pine', -112, 12, .75); spr(c, 'pine', -84, 34, .6); c.save(); c.translate(4, 8); cubesArt(c, [[3, 1], [2, 1]], 30, { floor: false, roof: true, line: 2.5 }); c.restore(); spr(c, 'bear-smile', 94, 46, .66); },
 };
 /** Die Heimatinsel zeigt das Haus, das dort gerade steht. */
 const heim = c => { const k = 'house' + hutOf(G.P), h = sizeOf(k)?.h || 160, s = Math.min(.95, 165 / h); spr(c, 'tree', -112, 22, .7); spr(c, 'pine', 112, 20, .62); spr(c, k, 0, 40, s); spr(c, 'fl0', -74, 52, .7); spr(c, 'fl1', 84, 48, .7); };
-const LAND = { heim: '#86d17a', eis: '#f2fafe', igel: '#b9df86', cargo: '#ecd3a0', cubes: '#a4db7d' };
+const LAND = { heim: '#86d17a', eis: '#f2fafe', igel: '#b9df86', cargo: '#ecd3a0', cubes: '#a4db7d', obst: '#c9e08a' };
 export class Title extends Scene {
   constructor(nav) { super(); this.nav = nav; }
   card() { const h = Math.min(G.H * .5, 340), w = Math.min(h * .95, G.W * .72); return { x: G.W / 2, y: G.H * (G.W > G.H ? .66 : .64), w, h }; }
@@ -29,14 +31,14 @@ export class Title extends Scene {
   }
   update(dt) { this.tip = Math.max(0, (this.tip || 0) - dt); }
   draw(c) { this.scene(c); if (this.tip) { const r = this.btnR(), f = 17, s = t('hold'), w = s.length * f * .56 + 28; box(c, G.W - w - r * 2 - 24, G.top + r - 8, w, 40, 14, PAPER, 3); text(c, s, G.W - w / 2 - r * 2 - 24, G.top + r + 12, f); } }
-  scene(c) { sky(c, '#6fc8f2', '#d8f0ea', G.H * .5); c.fillStyle = '#3fb4c9'; c.fillRect(0, G.H * .44, G.W, G.H); waves(c, G.H * .47, G.H); spr(c, 'cloud', G.W * .24, G.H * .2, 1); spr(c, 'cloud', G.W * .82, G.H * .28, .8); const s = clamp(Math.min(G.W / 1060, G.H / 760), .3, 1); IDS.forEach((id, i) => { c.save(); c.translate(G.W / 2 + (i - (IDS.length - 1) / 2) * 250 * s, G.H * (i % 2 ? .24 : .32)); c.scale(.8, .8); c.scale(s, s); island(c, id); c.restore(); }); }
+  scene(c) { sky(c, '#6fc8f2', '#d8f0ea', G.H * .5); c.fillStyle = '#3fb4c9'; c.fillRect(0, G.H * .44, G.W, G.H); waves(c, G.H * .47, G.H); spr(c, 'cloud', G.W * .24, G.H * .2, 1); spr(c, 'cloud', G.W * .82, G.H * .28, .8); const s = clamp(Math.min(G.W / 1060, G.H / 760), .3, 1); IDS.forEach((id, i) => { c.save(); c.translate(G.W / 2 + (i - (IDS.length - 1) / 2) * Math.min(250, 1060 / IDS.length) * s, G.H * (i % 2 ? .24 : .32)); c.scale(.7, .7); c.scale(s, s); island(c, id); c.restore(); }); }
 }
 const island = (c, id) => { oval(c, 0, 48, 172, 54, 'rgba(255,255,255,.55)'); oval(c, 0, 44, 158, 46, '#d9b98a'); oval(c, 0, 36, 150, 42, LAND[id]); id === 'heim' ? heim(c) : ART[id](c); };
 const PLACES = [...IDS, 'heim'];
 export class SeaMap extends Scene {
   constructor(nav, from) { super(); this.nav = nav; this.p = from || 'heim'; this.t = 0; }
   /** Die Heimatinsel liegt vorne in der Mitte, die Spielinseln darum herum. */
-  at(id) { const i = PLACES.indexOf(id), wide = G.W > G.H, s = wide ? Math.min(G.W / 1300, G.H / 560) : Math.min(G.W / 560, G.H / 1050); return { s: id === 'heim' ? s * 1.12 : s, x: wide ? G.W * [.16, .37, .63, .84, .5][i] : G.W * [.28, .72, .28, .72, .5][i], y: wide ? G.H * [.5, .24, .24, .5, .74][i] : G.H * [.2, .32, .48, .6, .84][i] }; }
+  at(id) { const i = PLACES.indexOf(id), wide = G.W > G.H, s = wide ? Math.min(G.W / 1180, G.H / 590) : Math.min(G.W / 560, G.H / 1050); return { s: id === 'heim' ? s * 1.12 : s, x: wide ? G.W * [.2, .5, .8, .2, .8, .5][i] : G.W * [.28, .72, .28, .72, .28, .72][i], y: wide ? G.H * [.36, .24, .36, .79, .79, .7][i] : G.H * [.22, .22, .5, .5, .78, .78][i] }; }
   port(id) { const a = this.at(id); return [a.x + 30 * a.s, a.y + 92 * a.s]; }
   buttons() { return this.goal ? [] : [this.corner('bHome', () => go(() => this.nav.home())), this.corner('bBag', () => this.nav.shelf(), true)]; }
   down(X, Y) { if (this.goal) return; const id = PLACES.find(i => { const a = this.at(i); return Math.abs(X - a.x) < 165 * a.s && Math.abs(Y - a.y) < 110 * a.s; }); if (id) { this.goal = id; this.t = 0; sfx.tap(); } }

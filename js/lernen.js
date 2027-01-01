@@ -12,7 +12,7 @@ export function profile(raw) { if (!raw) return null; const p = { name: String(r
 
 /* ---------- Startstufen ---------- */
 // Spalten: 4 Jahre, 5 Jahre, ab 6 ohne Schule, Klasse 1, 2, 3, 4. Die Stufen zählen ab 0.
-const START = { bach: [0, 1, 2, 2, 3, 4, 4], hase: [0, 1, 2, 3, 4, 4, 4], floss: [0, 0, 1, 2, 3, 4, 4], cargo: [0, 0, 0, 0, 1, 3, 4], cubes: [0, 0, 0, 1, 1, 2, 3], weg: [0, 1, 2, 2, 3, 4, 4], zahl: [0, 0, 1, 2, 3, 4, 4], eis: [0, 1, 2, 3, 3, 4, 4] };
+const START = { bach: [0, 1, 2, 2, 3, 4, 4], hase: [0, 1, 2, 3, 4, 4, 4], floss: [0, 0, 1, 2, 3, 4, 4], cargo: [0, 0, 0, 0, 1, 3, 4], cubes: [0, 0, 0, 1, 1, 2, 3], weg: [0, 1, 2, 2, 3, 4, 4], zahl: [0, 0, 1, 2, 3, 4, 4], eis: [0, 1, 2, 3, 3, 4, 4], beet: [0, 0, 0, 0, 1, 3, 4], teilen: [0, 0, 0, 1, 1, 3, 4], markt: [0, 0, 0, 0, 1, 3, 4] };
 export const column = p => p.klasse ? p.klasse + 2 : Math.min(2, p.age - 4);
 export const startLevel = (p, k) => START[k][column(p)];
 /** Setzt die Startstufe nur dort, wo das Kind noch nichts gespielt hat. Was es schon kann, zählt mehr als das Alter. */
@@ -35,7 +35,7 @@ export function giveUp(P, k, r, now) { if (r.misses < 2) return; const s = P[k];
 const of = (P, k, n) => P.hist.filter(h => h.k === k).slice(-n), clean = h => !h.m && !h.h && !h.x;
 /** Eine Aufgabe sitzt, wenn sie auf der höchsten Stufe dreimal hintereinander ohne Hilfe gelang. */
 export const mastered = (P, k) => { const h = of(P, k, 3); return P[k].l === MAX && h.length === 3 && h.every(h => h.l === MAX && clean(h)); };
-function fits(P, k) { const p = P.profile, c = p ? column(p) : 0; if (k === 'cargo') return c >= 3 || P.bach.l >= 3; if (k === 'cubes') return c >= 1; return c <= (['weg', 'zahl', 'eis'].includes(k) ? 4 : 3); }
+function fits(P, k) { const p = P.profile, c = p ? column(p) : 0; if (k === 'cargo') return c >= 3 || P.bach.l >= 3; if (k === 'cubes') return c >= 1; if (k === 'beet' || k === 'markt') return c >= 4; if (k === 'teilen') return c >= 2; return c <= (['weg', 'zahl', 'eis'].includes(k) ? 4 : 3); }
 /** Die Hand zeigt auf diese Aufgabe. Das Kind darf trotzdem überall hin. */
 export function suggest(P, now, skills = SKILLS) { const last = P.hist.slice(-8), score = k => (pick(P, k, now).review ? 60 : 0) + (fits(P, k) ? 40 : 0) - (mastered(P, k) ? 30 : 0) - last.filter(h => h.k === k).length * 5; return skills.reduce((a, b) => score(b) > score(a) ? b : a); }
 export const suggestIsle = (P, now) => { const k = suggest(P, now); return IDS.find(i => ISLES[i].skills.includes(k)); };

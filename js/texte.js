@@ -4,7 +4,7 @@ export const LANGS = { de: 'Deutsch', en: 'English', ne: 'नेपाली' };
 export const T = {
   de: {
     locale: 'de-DE', title: 'Fuchshafen', parents: 'Für Eltern', hold: 'Für Eltern: lange drücken', toGame: 'Zurück zum Spiel', back: 'Zurück', language: 'Sprache', soundOff: 'Ton ausschalten', soundOn: 'Ton einschalten',
-    intro: n => `Das Spiel hat eine Heimatinsel und vier Spielinseln. Weitere Inseln kommen nach und nach dazu. Jede gelöste Aufgabe ist ein Stern. Mit den Sternen wachsen das Haus und die Zahl der Boote. Ein Geschenk gibt es nach jeder ${n === 3 ? 'dritten' : 'fünften'} gelösten Aufgabe einer Insel.`,
+    intro: n => `Das Spiel hat eine Heimatinsel und fünf Spielinseln. Weitere Inseln kommen nach und nach dazu. Jede gelöste Aufgabe ist ein Stern. Mit den Sternen wachsen das Haus und die Zahl der Boote. Ein Geschenk gibt es nach jeder ${n === 3 ? 'dritten' : 'fünften'} gelösten Aufgabe einer Insel.`,
     // Profil
     who: 'Wer spielt?', change: 'Profil ändern', create: 'Profil anlegen', none: 'Noch kein Profil', name: 'Name', age: 'Alter', klasse: 'Klasse', klassen: ['Noch nicht in der Schule', '1. Klasse', '2. Klasse', '3. Klasse', '4. Klasse'], save: 'Speichern', go: 'Los geht’s',
     why: 'Alter und Klasse bestimmen, wie schwer es anfängt. Danach richtet sich das Spiel nach dem, was das Kind kann. Alle Angaben bleiben auf diesem Gerät.', missName: 'Bitte noch den Namen eintragen.', missAge: 'Bitte noch das Alter wählen.', missKlasse: 'Bitte noch die Klasse wählen.',
@@ -13,13 +13,14 @@ export const T = {
     week: 'Letzte sieben Tage', weekSum: (n, days, clean) => n ? `${n} ${n === 1 ? 'Aufgabe' : 'Aufgaben'} an ${days} ${days === 1 ? 'Tag' : 'Tagen'} gelöst, davon ${clean} ohne Fehler und ohne Hilfe.` : 'Noch keine Aufgabe gelöst.',
     next: (k, review) => `Als Nächstes schlägt das Spiel vor: ${k}${review ? ' (Wiederholung)' : ''}.`, state: 'Lernstand', stars: (n, h, b) => `${n} ${n === 1 ? 'Stern' : 'Sterne'}, Haus ${h} von 6, ${b} von 16 Booten`, gifts: (isle, a, b) => `${isle}: ${a} von ${b} Geschenken`, skill: (k, l, step, sits, n) => `${k}. Stufe ${l} von 5: ${step}. ${sits ? 'Sitzt. ' : ''}${n} gelöst.`,
     finds: (a, b) => `Entdeckerorte für Größere: alle Brücken ${a ? 'gefunden' : 'noch offen'}, Hebel am Floß ${b ? 'entdeckt' : 'noch offen'}.`,
+    findsObst: a => `Entdeckerort für Größere: welche Reihen bei 6, 7 und 12 Möhren aufgehen, ${a ? 'gefunden' : 'noch offen'}.`,
     findsEis: a => `Entdeckerort für Größere: alle Eisbecher mit zwei Kugeln ${a ? 'gefunden' : 'noch offen'}.`,
     last: 'Zuletzt gespielt', entry: (when, k, l, h) => `${when}: ${k}, Stufe ${l}, ${h.x ? 'abgebrochen' : h.m ? `gelöst nach ${h.m} ${h.m === 1 ? 'Fehler' : 'Fehlern'}` : h.h ? 'mit Hilfe gelöst' : 'gleich gelöst'}${h.r ? ', Wiederholung' : ''}`,
     reset: 'Von vorne beginnen', resetAsk: 'Alle Geschenke, der Lernstand und der Spielverlauf werden gelöscht. Das Profil bleibt.', resetYes: 'Ja, Spielstand löschen', keep: 'Behalten', resetBtn: 'Spielstand löschen',
     // Installieren und Querformat
     app: 'Als App installieren', appBtn: 'Fuchshafen installieren', appDone: 'Fuchshafen läuft als App.', appAndroid: 'In Chrome auf die drei Punkte tippen und „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.', appIos: ['In Safari auf „Teilen“ tippen, das Quadrat mit dem Pfeil nach oben.', '„Zum Home-Bildschirm“ wählen.', 'Auf „Hinzufügen“ tippen.'], appIosNote: 'Am besten vor dem ersten Spielen: Die App auf dem Home-Bildschirm hat einen eigenen Spielstand.',
     turn: 'Bitte das Handy quer halten', turnIos: ['Kontrollzentrum öffnen: von der rechten oberen Ecke nach unten wischen, beim iPhone mit Home-Taste von unten nach oben.', 'Auf das Schloss mit dem runden Pfeil tippen, bis es nicht mehr rot ist.', 'Das iPhone quer halten.'], turnAndroid: ['Schnelleinstellungen öffnen: von oben nach unten wischen.', '„Automatisch drehen“ einschalten.', 'Das Handy quer halten.'], turnHelp: 'Das Bild dreht sich nicht?', turnGo: 'Quer spielen',
-    isle: { igel: 'Igelinsel', eis: 'Eisinsel', cargo: 'Kisteninsel', cubes: 'Bauinsel' }, skills: { bach: 'Bach: Längen und Zerlegen', hase: 'Kaninchen: Zählen', floss: 'Floß: gleich viele', cargo: 'Zehner und Einer', cubes: 'Räumliches Denken', weg: 'Weg zum Eisladen: Lage und Wege', zahl: 'Eisschollen: Zahlen der Reihe nach', eis: 'Eisbecher: Reihenfolge und Anzahl' },
+    isle: { igel: 'Igelinsel', eis: 'Eisinsel', cargo: 'Kisteninsel', cubes: 'Bauinsel', obst: 'Obstinsel' }, skills: { bach: 'Bach: Längen und Zerlegen', hase: 'Kaninchen: Zählen', floss: 'Floß: gleich viele', cargo: 'Zehner und Einer', cubes: 'Räumliches Denken', weg: 'Weg zum Eisladen: Lage und Wege', zahl: 'Eisschollen: Zahlen der Reihe nach', eis: 'Eisbecher: Reihenfolge und Anzahl', beet: 'Beete: Malnehmen', teilen: 'Gerecht teilen', markt: 'Marktstand: Geld' },
     step: {
       bach: ['Ein Brett, genau so lang wie der Bach', 'Ergänzen bis 5', 'Freunde der Fünf', 'Zahlen von 6 bis 9 zerlegen', 'Freunde der Zehn'],
       hase: ['Jedem Kaninchen eine Möhre, bis 3', 'Bis 6 zählen', 'Die Anzahl im Kopf behalten', 'Ziffern von 4 bis 9', 'Ergänzen bis 10'],
@@ -27,10 +28,13 @@ export const T = {
       weg: ['Schritt für Schritt auf kleinem Feld', 'Schritt für Schritt auf größerem Feld', 'Den ganzen Weg vorher planen, mit Löchern', 'Unterwegs eine Kugel einsammeln', 'Der kürzeste Weg mit zwei Kugeln'],
       zahl: ['Von 1 bis 5', 'Weiterzählen', 'Rückwärts zählen', 'In Zweier-, Fünfer- oder Zehnerschritten', 'Rückwärts in Schritten'],
       eis: ['Zwei Kugeln nach Karte', 'Drei Kugeln nach Karte', 'Vier Kugeln nach Karte', 'Aus dem Kopf', 'Ein Teil und das Ganze in Zahlen'],
+      beet: ['Kleine Beete bis 4 · 5', 'Reihen mit 2, 3, 4, 5 und 10', 'Das ganze Einmaleins', 'Die fehlende Zahl finden', 'Über das Einmaleins hinaus'],
+      teilen: ['Früchte an zwei oder drei Tiere verteilen', 'Früchte an drei oder vier Tiere verteilen', 'Teilen im Einmaleins', 'Teilen mit Rest', 'Größere Zahlen teilen'],
+      markt: ['Mit Münzen und kleinen Scheinen bezahlen', 'Bis zum 20-Euro-Schein', 'Auch größere Beträge', 'Wechselgeld herausgeben', 'Cent und Komma'],
       cargo: ['Zehn Kisten bündeln, bis 20', 'Paletten und Kisten laden, bis 70', 'Zwei Ladungen ohne Übertrag', 'Zwei Ladungen mit Übertrag', 'Herausgeben und eine Palette öffnen'],
       cubes: ['Kleines Haus nach Bild', 'Zwei Stockwerke nach Bild', 'Größeres Haus nach Bild', 'Nach Zahlenplan von oben', 'Nach gedrehtem Zahlenplan'],
     },
-    talk: { eis: 'Zuhause: Einen Schatz verstecken und den Weg dorthin ansagen. Frage: „Gibt es auch einen kürzeren Weg?“', igel: 'Zuhause: Den Tisch decken lassen. Frage: „Reicht es für alle, oder fehlt noch etwas?“', cargo: 'Zuhause: 34 und 28 Klötzchen in Zehnern zusammenlegen. Frage: „Warum gibt es jetzt einen Zehner mehr?“', cubes: 'Zuhause: Einen kleinen Turm aus Klötzen bauen und von oben zeichnen. Frage: „Was siehst du von der anderen Seite?“' },
+    talk: { obst: 'Zuhause: 12 Nudeln in gleich lange Reihen legen. Frage: „Welche Reihen gehen noch?“', eis: 'Zuhause: Einen Schatz verstecken und den Weg dorthin ansagen. Frage: „Gibt es auch einen kürzeren Weg?“', igel: 'Zuhause: Den Tisch decken lassen. Frage: „Reicht es für alle, oder fehlt noch etwas?“', cargo: 'Zuhause: 34 und 28 Klötzchen in Zehnern zusammenlegen. Frage: „Warum gibt es jetzt einen Zehner mehr?“', cubes: 'Zuhause: Einen kleinen Turm aus Klötzen bauen und von oben zeichnen. Frage: „Was siehst du von der anderen Seite?“' },
   },
 };
 let lang = 'de';

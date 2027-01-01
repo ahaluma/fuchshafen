@@ -3,7 +3,7 @@ import { drawFox, spr } from './art.js';
 import { sfx } from './audio.js';
 import { G, INK, PAPER, box, burst, clamp, dot, lerp, look, okBtn, oval, path, poly, sky, text, waves } from './core.js';
 import { DIR, MACH, alleBecher, becherKey, becherZahl, kurz, lauf, save } from './logic.js';
-import { Task } from './task.js';
+import { Task, zurueck } from './task.js';
 export const SORTE = ['#ff9ad0', '#8a5a3c', '#fff0b0', '#8fe0a8'];
 const SEAL = 'seal';
 /** Eine Kugel Eis, Mitte bei x,y. */
@@ -15,7 +15,6 @@ export const laden = (c, x, y, s) => { c.save(); c.translate(x, y); c.scale(s, s
 const schnee = (c, y) => { sky(c, '#8fcdf2', '#eaf7ff', y); for (const [x, w, h] of [[.15, .5, .55], [.6, .7, .8], [1, .5, .5]]) { const a = G.W * x, H = y * h; poly(c, '#b9dcf0', 0, [a - G.W * w / 2, y], [a, y - H], [a + G.W * w / 2, y]); poly(c, '#fff', 0, [a - G.W * w * .13, y - H * .74], [a, y - H], [a + G.W * w * .13, y - H * .74], [a + G.W * w * .04, y - H * .66], [a - G.W * w * .05, y - H * .68]); } c.fillStyle = '#eef7fc'; c.fillRect(0, y, G.W, G.H); };
 /** Pfeil in eine Richtung, Mitte 0,0. */
 const pfeil = (c, d, s, col = INK) => { c.save(); c.rotate({ r: 0, u: Math.PI / 2, l: Math.PI, o: -Math.PI / 2 }[d]); path(c, s * .24, col, [-s * .5, 0], [s * .42, 0]); path(c, s * .24, col, [s * .08, -s * .38], [s * .46, 0], [s * .08, s * .38]); c.restore(); };
-const zurueck = (c, s) => { c.beginPath(); c.arc(0, s * .05, s * .36, -Math.PI * .95, Math.PI * .55); c.lineWidth = s * .17; c.strokeStyle = INK; c.lineCap = 'round'; c.stroke(); poly(c, INK, 0, [-s * .62, -s * .02], [-s * .12, -s * .02], [-s * .37, s * .34]); };
 
 /* ---------- Weg zum Eisladen ---------- */
 export class Weg extends Task {

@@ -5,6 +5,7 @@ import { Cargo } from './cargo.js';
 import { Cubes } from './cubes.js';
 import { G, drawParts, drawWipe, go, look } from './core.js';
 import { Becher, Eis, Weg, Zahl } from './eis.js';
+import { Beet, Markt, Reihen, Teilen } from './obst.js';
 import { Bach, Bruecken, Floss, Hase, Hebel } from './igel.js';
 import { Unpack } from './gift.js';
 import { Heimat } from './heimat.js';
@@ -18,9 +19,9 @@ import { setLang } from './texte.js';
 import { Harbor, Houses, Sky } from './sterne.js';
 import { loadGift } from './things.js';
 /** Neue Insel: hier eintragen, dazu ISLES in logic.js, LOOK in isle.js und ART in map.js. */
-const WORK = { cargo: Cargo, cubes: Cubes, bach: Bach, hase: Hase, floss: Floss, bruecken: Bruecken, hebel: Hebel, weg: Weg, zahl: Zahl, eis: Eis, becher: Becher };
+const WORK = { cargo: Cargo, cubes: Cubes, bach: Bach, hase: Hase, floss: Floss, bruecken: Bruecken, hebel: Hebel, weg: Weg, zahl: Zahl, eis: Eis, becher: Becher, beet: Beet, teilen: Teilen, markt: Markt, reihen: Reihen };
 /** Geschenk eines Entdeckerorts, das gefunden, aber noch nicht ausgepackt ist. */
-const FIND = { bruecken: 'bach', hebel: 'hebel', becher: 'sorten' }, open = k => { const f = FIND[k], g = f && IDS.map(i => ISLES[i].gold?.[f]).find(Boolean); return f && G.P.found[f].done && !G.P.bag[g] ? g : null; };
+const FIND = { bruecken: 'bach', hebel: 'hebel', becher: 'sorten', reihen: 'beete' }, open = k => { const f = FIND[k], g = f && IDS.map(i => ISLES[i].gold?.[f]).find(Boolean); return f && G.P.found[f].done && !G.P.bag[g] ? g : null; };
 const nav = {
   start: at => store.P.profile ? nav.enter(at) : openProfile(() => nav.enter(at)), enter: at => { if (!store.P.profile) return nav.start(at); G.P = store.P; G.P.played = true; save(); go(() => nav.home(), at.x, at.y); },
   /** Die Heimatinsel verbindet alles: Von hier fährt das Boot los, hier stehen Haus, Sterne und Geschenke. */
