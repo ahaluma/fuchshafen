@@ -1,9 +1,9 @@
-const {chromium}=require('/opt/node-tools/node_modules/playwright');const http=require('http'),fs=require('fs');const w=+process.argv[2],h=+process.argv[3],port=8400+w%97;
-const srv=http.createServer((q,r)=>{const f='/home/user/fuchshafen'+q.url.split('?')[0].replace(/\/$/,'/index.html');try{const b=fs.readFileSync(f);r.setHeader('content-type',f.endsWith('.js')?'text/javascript':'text/html');r.end(b)}catch{r.statusCode=404;r.end()}}).listen(port);
+const {chromium}=require('playwright');const http=require('http'),fs=require('fs');const w=+process.argv[2],h=+process.argv[3],port=8400+w%97;
+const srv=http.createServer((q,r)=>{const f=require('path').join(__dirname,'..')+q.url.split('?')[0].replace(/\/$/,'/index.html');try{const b=fs.readFileSync(f);r.setHeader('content-type',f.endsWith('.js')?'text/javascript':'text/html');r.end(b)}catch{r.statusCode=404;r.end()}}).listen(port);
 const ok=(c,m)=>{if(!c)console.log('FAIL',w,m)};
-(async()=>{const b=await chromium.launch(),pg=await b.newPage({viewport:{width:w,height:h}});pg.on('pageerror',e=>console.log(w,'ERR',e.stack.slice(0,400)));
-const E=(f,a)=>pg.evaluate(f,a),W=ms=>pg.waitForTimeout(ms),tap=p=>pg.mouse.click(p.x??p[0],p.y??p[1]),snap=n=>pg.screenshot({path:`/tmp/play/i-${n}-${w}.png`}),until=f=>pg.waitForFunction(f,null,{timeout:12000});
-await pg.goto(`http://localhost:${port}/?test=6`);await until(()=>window.T);await E(()=>{T.G.P=T.store.slots[1];T.G.P.played=true});
+(async()=>{fs.mkdirSync('bilder',{recursive:true});const b=await chromium.launch(),pg=await b.newPage({viewport:{width:w,height:h}});pg.on('pageerror',e=>console.log(w,'ERR',e.stack.slice(0,400)));
+const E=(f,a)=>pg.evaluate(f,a),W=ms=>pg.waitForTimeout(ms),tap=p=>pg.mouse.click(p.x??p[0],p.y??p[1]),snap=n=>pg.screenshot({path:`bilder/i-${n}-${w}.png`}),until=f=>pg.waitForFunction(f,null,{timeout:12000});
+await pg.goto(`http://localhost:${port}/?test=6`);await until(()=>window.T);await E(()=>{T.G.P=T.store.P;T.G.P.played=true;document.getElementById('parents').hidden=true});
 const play=async(lim=9000)=>{for(const end=Date.now()+lim;Date.now()<end;){const s=await E(()=>{const s=T.G.scene;return T.fin||(!s.hint||T.G.wipe)?'fin':s.busy||s.drop?'wait':s.hint(true)});if(s==='fin')return true;if(s==='wait'||!s){await W(30);continue}ok(s.x>0&&s.x<w&&s.y>0&&s.y<h,'Hand außerhalb '+JSON.stringify(s));await tap(s);await W(40)}return false};
 const fresh=async(k,l)=>{await E(([k,l])=>{T.fin=null;if(l!=null){T.G.P[k].l=l;T.G.P[k].fell=false}T.G.scene=new T.WORK[k](r=>{T.fin=r||'null'})},[k,l])};
 for(const k of ['bach','hase','floss'])for(let l=0;l<5;l++)for(const wrong of [0,2]){await fresh(k,l);const n=await E(k=>T.G.P[k].solved,k);
@@ -17,6 +17,6 @@ await E(()=>{T.fin=null;T.G.scene=T.nav.isle('igel')});for(const [x] of [[210],[
 await walk(1150,-.03);await unpack('schiff');
 for(let i=0;i<4&&!(await E(()=>T.G.P.bag.rainbow));i++){await walk(390,.78);await until(()=>!T.G.wipe);if(i===2)await W(50);if(await E(()=>T.G.scene.constructor.name==='Unpack')){await unpack('gold1');break}ok(await play(25000),'Brücken');await until(()=>!T.G.wipe);if(await E(()=>T.G.scene.constructor.name==='Unpack')){await unpack('gold1');break}await isle()}
 ok(await E(()=>T.G.P.bag.rainbow===1),'kein Regenbogen');await walk(1010,.78);await until(()=>!T.G.wipe);ok(await play(25000),'Hebel');await unpack('gold2');ok(await E(()=>T.G.P.bag.swing===1),'keine Schaukel');await W(200);await snap('insel');
-await pg.reload();await until(()=>window.T);ok(await E(()=>{const P=T.store.slots[1];return P.bag.rainbow&&P.bag.swing&&P.bag.mushroom&&P.found.bach.done&&P.found.hebel.done}),'Speicher');
-await fresh;await E(()=>{T.G.P=T.store.slots[1];T.fin=null;T.G.scene=new T.WORK.bruecken(r=>{T.fin=r||'null'})});await snap('bruecken5');ok(await play(40000),'Brücken 5');await E(()=>{T.fin=null;T.G.scene=new T.WORK.hebel(r=>{T.fin=r||'null'})});ok(await play(),'Hebel frei');
+await pg.reload();await until(()=>window.T);ok(await E(()=>{const P=T.store.P;return P.bag.rainbow&&P.bag.swing&&P.bag.mushroom&&P.found.bach.done&&P.found.hebel.done}),'Speicher');
+ok(await pg.isVisible('#name'),'ohne Profil kein Formular');await E(()=>{document.getElementById('parents').hidden=true;T.G.P=T.store.P;T.fin=null;T.G.scene=new T.WORK.bruecken(r=>{T.fin=r||'null'})});await snap('bruecken5');ok(await play(40000),'Brücken 5');await E(()=>{T.fin=null;T.G.scene=new T.WORK.hebel(r=>{T.fin=r||'null'})});ok(await play(),'Hebel frei');
 console.log(w,'igel fertig');await b.close();srv.close()})().catch(e=>{console.log(w,e.message.slice(0,500));process.exit(1)});

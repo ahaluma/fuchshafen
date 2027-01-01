@@ -1,7 +1,8 @@
 // Titel, Seekarte und Sammelregal: alles, was die Inseln verbindet.
 import { drawFox, spr } from './art.js';
 import { setSound, sfx } from './audio.js';
-import { G, INK, PAPER, Scene, box, clamp, dot, ease, go, lerp, look, oval, pallet, path, sky, waves } from './core.js';
+import { G, INK, PAPER, Scene, box, clamp, dot, ease, go, lerp, look, oval, pallet, path, sky, text, waves } from './core.js';
+import { suggestIsle } from './lernen.js';
 import { EVERY, GIFTS, IDS, ISLES, RARE, allGifts, nextGift, save, solved, store, waiting } from './logic.js';
 import { crane, cubesArt, gift, petArt, shadow } from './things.js';
 /** Kleines Bild der Insel, Mitte bei 0,0, etwa 300 breit. */
@@ -13,8 +14,13 @@ const ART = {
 const LAND = { igel: '#b9df86', cargo: '#ecd3a0', cubes: '#a4db7d' };
 export class Title extends Scene {
   constructor(nav) { super(); this.nav = nav; }
-  slots() { const wide = G.W > G.H, w = wide ? Math.min(G.W * .27, 220) : Math.min(G.W * .3, 200), h = Math.min(w * 1.35, G.H * .46); return [0, 1, 2].map(i => ({ x: G.W / 2 + (i - 1) * w * 1.07, y: G.H * .62, w, h })); }
-  buttons() { const s = this.corner(store.sound ? 'bSound' : 'bMute', () => { store.sound = !store.sound; setSound(store.sound); save(); }); return [s, this.corner('bParents', () => this.nav.parents(), true), ...this.slots().map((s, i) => ({ id: 's' + i, ...s, act: () => { G.P = store.slots[i]; G.P.played = true; save(); go(() => this.nav.map(), s.x, s.y); }, draw: c => { const P = store.slots[i], n = Object.keys(P.bag).length, k = s.w / 150; box(c, -s.w / 2, -s.h / 2, s.w, s.h, 26, P.played ? '#fff4dc' : 'rgba(255,255,255,.55)', 4); drawFox(c, look(P), P.played ? 'joy' : 'smile', 0, s.h * .24 - Math.abs(Math.sin(G.T * 2 + i)) * 6, Math.min(k, s.h / 190) * .95); for (let j = 0; j < GIFTS.length; j++) dot(c, (j % 9 - 4 + (j > 8 ? .5 : 0)) * s.w * .098, s.h * (.335 + (j > 8) * .09), s.w * .034, j < n ? '#ffd23f' : '#e6dcc8', 1.5); } }))]; }
+  card() { const h = Math.min(G.H * .5, 340), w = Math.min(h * .95, G.W * .72); return { x: G.W / 2, y: G.H * (G.W > G.H ? .66 : .64), w, h }; }
+  buttons() {
+    const snd = this.corner(store.sound ? 'bSound' : 'bMute', () => { store.sound = !store.sound; setSound(store.sound); save(); }), P = store.P, a = this.card();
+    return [snd, this.corner('bParents', () => this.nav.parents(), true), { id: 'start', ...a, act: () => this.nav.start(a), draw: c => {
+      const { w, h } = a, n = GIFTS.filter(k => P.bag[k]).length; box(c, -w / 2, -h / 2, w, h, 28, '#fff4dc', 4); drawFox(c, look(P), 'joy', 0, h * .17 - Math.abs(Math.sin(G.T * 2)) * 7, h / 215);
+      if (P.profile) text(c, P.profile.name, 0, h * .275, Math.min(h * .12, w * 1.5 / Math.max(4, P.profile.name.length))); for (let j = 0; j < GIFTS.length; j++) dot(c, (j % 9 - 4 + (j > 8 ? .5 : 0)) * w * .09, h * (.375 + (j > 8) * .065), h * .024, j < n ? '#ffd23f' : '#e6dcc8', 1.5); } }];
+  }
   draw(c) { sky(c, '#6fc8f2', '#d8f0ea', G.H * .5); c.fillStyle = '#3fb4c9'; c.fillRect(0, G.H * .44, G.W, G.H); waves(c, G.H * .47, G.H); spr(c, 'cloud', G.W * .24, G.H * .2, 1); spr(c, 'cloud', G.W * .82, G.H * .28, .8); const s = clamp(Math.min(G.W / 1060, G.H / 760), .3, 1); IDS.forEach((id, i) => { c.save(); c.translate(G.W / 2 + (i - 1) * 335 * s, G.H * .3); c.scale(s, s); island(c, id); c.restore(); }); }
 }
 const island = (c, id) => { oval(c, 0, 48, 172, 54, 'rgba(255,255,255,.55)'); oval(c, 0, 44, 158, 46, '#d9b98a'); oval(c, 0, 36, 150, 42, LAND[id]); ART[id](c); };
@@ -28,7 +34,7 @@ export class SeaMap extends Scene {
   draw(c) {
     c.fillStyle = '#4bbdd0'; c.fillRect(0, 0, G.W, G.H); waves(c, 20, G.H); for (const id of IDS) { const a = this.at(id); c.save(); c.translate(a.x, a.y); c.scale(a.s, a.s); island(c, id); if (waiting(G.P, id)) spr(c, 'gift', 0, 118 + Math.sin(G.T * 4) * 5, .8); c.restore(); }
     const A = this.port(this.p), B = this.port(this.goal || this.p), t = ease(clamp(this.t, 0, 1)), x = lerp(A[0], B[0], t), y = lerp(A[1], B[1], t) + Math.sin(G.T * 2) * 3, s = this.at('cargo').s; spr(c, 'boat', x, y + 26 * s, .8 * s, { flip: B[0] < A[0] ? -1 : 1 }); drawFox(c, look(G.P), 'joy', x - 20 * s, y + 16 * s, .46 * s);
-    if (!this.goal && this.idle > 2) { const id = IDS[Math.floor(G.T / 3) % IDS.length], a = this.at(id); spr(c, 'hand', a.x, a.y + 20 * a.s + Math.abs(Math.sin(G.T * 3)) * 12, .9 * a.s); }
+    if (!this.goal && this.idle > 2) { const a = this.at(suggestIsle(G.P, Date.now())); spr(c, 'hand', a.x, a.y + 20 * a.s + Math.abs(Math.sin(G.T * 3)) * 12, .9 * a.s); }
   }
 }
 export class Shelf extends Scene {

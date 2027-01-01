@@ -2,6 +2,7 @@
 import { drawFox, spr } from './art.js';
 import { sfx } from './audio.js';
 import { G, INK, PAPER, Scene, bubble, burst, clamp, crate, dot, ease, go, lerp, look, oval, pallet, path, poly, box, sky, waves } from './core.js';
+import { suggest } from './lernen.js';
 import { allGifts, ISLES, save, setReady, slideParts, solved, waiting } from './logic.js';
 import { crane, cubesArt, gift, petArt, ship } from './things.js';
 const WORLD = 1350, WORK = 330, SLIDE = 590, DOCK = 1150, RAIL = -.02, TRAIN = { loco: 930, wagon: 822, station: 716 };
@@ -68,7 +69,7 @@ export class Isle extends Scene {
     for (const w of SITES.igel.filter(w => w.find)) add(w.y, () => { const [x, y] = this.px(w.x, w.y), done = P.found[w.find].done; c.save(); c.translate(x, y); c.scale(u, u); path(c, 9, '#a0744b', [0, 0], [0, -50]); box(c, -44, -112, 88, 66, 14, '#ffc933', 4); if (w.k === 'bruecken') [[3], [1, 2], [2, 1]].forEach((b, i) => { let at = -27; for (const v of b) { box(c, at, -103 + i * 17, v * 18, 13, 4, { 1: '#ff9ad0', 2: '#ff6b5e', 3: '#7ed957' }[v], 2); at += v * 18; } }); else { path(c, 5, INK, [-32, -70], [32, -70]); poly(c, INK, 0, [0, -68], [-8, -54], [8, -54]); dot(c, -10, -81, 7, '#a7d58a', 2); dot(c, -10, -94, 7, '#a7d58a', 2); dot(c, 22, -81, 7, '#a7d58a', 2); } if (done) { dot(c, 40, -112, 13, '#7ed957', 3); path(c, 4, PAPER, [34, -112], [38, -107], [46, -117]); } c.restore(); });
     if (setReady(P, 'igel')) for (let i = 0; i < 7; i++) add(2, () => { const x = ((i * 190 + t * 22) % 1350 - this.cam) * u, y = this.geo().hz + Math.sin(t * .9 + i * 2) * 60 * u + i * 12 * u, f = Math.abs(Math.sin(t * 9 + i)) * 9 * u + 2, k = ['#ff8fb1', '#ffd23f', '#c99cff'][i % 3]; oval(c, x - f, y, f, 10 * u, k); oval(c, x + f, y, f, 10 * u, k); path(c, 3 * u, INK, [x, y - 8 * u], [x, y + 8 * u]); });
   }
-  hintAt() { const P = G.P, W = waiting(P, this.id); if (this.carry) return this.px(this.cam + this.geo().view / 2, .7); if (W) return this.px(DOCK, -.05); const n = solved(P, this.id), w = SITES[this.id].filter(w => !w.find).sort((a, b) => P[a.k].solved - P[b.k].solved)[0]; if (!n || this.idle > 9) return this.px(w.x, .18); }
+  hintAt() { const P = G.P, W = waiting(P, this.id); if (this.carry) return this.px(this.cam + this.geo().view / 2, .7); if (W) return this.px(DOCK, -.05); const n = solved(P, this.id), k = suggest(P, Date.now(), ISLES[this.id].skills), w = SITES[this.id].find(w => w.k === k); if (!n || this.idle > 9) return this.px(w.x, .18); }
   draw(c) {
     const { id, L } = this, g = this.geo(), { u, hz } = g, P = G.P, X = x => (x - this.cam) * u;
     sky(c, '#6fc8f2', '#d8f0ea', hz); for (const i of [0, 1, 2]) spr(c, 'cloud', ((i * 430 + G.T * 8 - this.cam * .2 * u) % (G.W + 260) + G.W + 260) % (G.W + 260) - 130, hz * (.2 + i * .17), .9 * u);

@@ -2,10 +2,10 @@
 import { drawFox, spr } from './art.js';
 import { sfx } from './audio.js';
 import { G, INK, PAPER, Puzzle, box, burst, clamp, lerp, look, okBtn, path, sky, text } from './core.js';
-import { CUBE_MAX, cubes, learn, same, save, turned, unlike } from './logic.js';
+import { cubes, same, turned } from './logic.js';
 import { cubesArt, iso, pickCube, planArt } from './things.js';
 export class Cubes extends Puzzle {
-  constructor(done, task) { super('cubes', done); const s = G.P.cubes; this.q = task || unlike(s, () => cubes(s.l)); this.h = this.q.h.map(r => r.map(() => 0)); this.tool = 'plus'; this.marks = null; this.roof = 0; this.wob = 0; }
+  constructor(done, task) { super('cubes', done); this.q = this.task(cubes, task); this.h = this.q.h.map(r => r.map(() => 0)); this.tool = 'plus'; this.marks = null; this.roof = 0; this.wob = 0; }
   geo() {
     const h = G.H - this.trayH, wide = G.W > h * 1.15, t = this.q, n = (t.w + t.d) / 2, tall = t.d * .5 + t.w * .5 + t.top * .9 + .9, top = G.top + 10;
     const card = wide ? { x: 24 + G.left + this.btnR() * 2, y: top, w: G.W * .34, h: Math.min(h - 30, G.W * .34) } : { x: this.btnR() * 2 + 26, y: top, w: G.W - this.btnR() * 2 - 44, h: h * .36 };
@@ -21,7 +21,7 @@ export class Cubes extends Puzzle {
   async check() {
     if (this.busy) return; const q = this.q; this.busy = true;
     if (!same(this.h, q.h)) { this.miss(); this.wob = 1; const two = this.misses >= 2; this.marks = (x, y) => this.h[y][x] === q.h[y][x] ? (this.h[y][x] ? 'ok' : null) : two ? (this.h[y][x] < q.h[y][x] ? 'auf' : 'ab') : null; await this.wait(1100); this.mood = 'smile'; this.busy = false; this.idle = 0; return; }
-    this.marks = null; this.won = G.T; this.mood = 'joy'; G.P.first.cubes = 1; learn(G.P.cubes, this.misses, this.shown, CUBE_MAX); G.P.homes = [...G.P.homes, q.h].slice(-4); save(); sfx.win(); const g = this.geo(); burst(g.x, g.y - g.a, 34, { v: 380 }); await this.wait(2600); this.done('cubes');
+    this.marks = null; this.won = G.T; this.mood = 'joy'; G.P.homes = [...G.P.homes, q.h].slice(-4); this.solvedNow(); sfx.win(); const g = this.geo(); burst(g.x, g.y - g.a, 34, { v: 380 }); await this.wait(2600); this.done('cubes');
   }
   update(dt) { this.wob = Math.max(0, this.wob - dt); if (this.won) this.roof = Math.min(1, this.roof + dt * 2); }
   hint(solve) { const g = this.geo(), q = this.q, at = (x, y) => { const [X, Y] = iso(x, y, this.h[y][x], q.w, q.d, g.a); return { x: g.x + X, y: g.y + Y }; }, b = id => { const t = this.tools().find(t => t.id === id); return { x: t.x, y: t.y }; };

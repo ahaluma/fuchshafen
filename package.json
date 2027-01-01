@@ -1,1 +1,1 @@
-{"name":"fuchshafen-probestueck","private":true,"type":"module","scripts":{"test":"node --test","start":"npx http-server -c-1 -p 8080 ."}}
+{"name":"fuchshafen","private":true,"type":"module","scripts":{"test":"node --test test/logic.test.js","start":"npx http-server -c-1 -p 8080 ."}}

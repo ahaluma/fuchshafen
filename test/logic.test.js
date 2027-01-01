@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import * as L from '../js/logic.js';
+import * as L from '../js/logic.js'; import * as S from '../js/lernen.js';
 const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 test('Kisten: jede Aufgabe passt zu ihrer Stufe', () => { for (let l = 0; l <= L.CARGO_MAX; l++) { const r = rng(7 + l); for (let i = 0; i < 2000; i++) { const t = L.cargo(l, r); assert.ok(t.goal > 0 && t.goal < 100);
   if (t.kind === 'fill') assert.ok(t.start >= 0 && t.start < t.goal);
@@ -17,3 +17,16 @@ test('Igelinsel: jede Aufgabe ist lösbar', () => { for (let l = 0; l <= 4; l++)
   const h = L.hase(l, r); assert.ok(h.start < h.n && h.n <= 10); const f = L.floss(l, r), d = L.torque(f.left) - L.torque(f.start); assert.ok(d > 0 && L.canFill(d, f.sizes), JSON.stringify(f)); } } });
 test('Entdeckerorte: Anzahl der Brücken und Hebel stimmen', () => { const all = n => n ? Array.from({ length: n }, (_, i) => i + 1).flatMap(v => all(n - v).map(r => [v, ...r])) : [[]]; for (const n of [2, 3, 4, 5]) assert.equal(new Set(all(n).map(L.bridgeKey)).size, L.ways(n)); const r = rng(5); for (const q of [...L.HEBEL, ...Array.from({ length: 200 }, () => L.hebelRandom(r))]) { assert.equal(L.torque(q.left), L.torque(q.sol)); assert.equal(q.sol.length, q.k); } });
 test('Alter Spielstand ohne Igelinsel bleibt erhalten', () => { const P = L.clean({ played: true, cargo: { l: 2, solved: 7 }, cubes: { l: 1, solved: 3 }, got: { cargo: 2, cubes: 1 }, bag: { loco: 1, wagon: 1, windmill: 1 } }, 0); assert.equal(P.cargo.solved, 7); assert.equal(P.got.cargo, 2); assert.equal(P.bag.loco, 1); assert.equal(P.bach.solved, 0); assert.equal(L.waiting(P, 'igel'), 0); });
+
+/* ---------- Profil und Spielsteuerung ---------- */
+const kid = (age, klasse) => { const P = L.fresh(); assert.ok(S.setProfile(P, { name: 'Mia', age, klasse })); return P; };
+const T0 = 1.8e12, run = (P, k, misses, now = T0) => { const p = S.pick(P, k, now); S.finish(P, k, { ...p, misses, shown: false, sec: 20 }, now); return p; };
+test('Profil: Name, Alter und im Grundschulalter die Klasse sind Pflicht', () => { for (const bad of [null, {}, { name: ' ', age: 5 }, { name: 'Mia' }, { name: 'Mia', age: 3 }, { name: 'Mia', age: 7 }, { name: 'Mia', age: 7, klasse: 9 }]) assert.equal(S.setProfile(L.fresh(), bad), false); kid(5); kid(6, 0); kid(8, 3); kid(11); });
+test('Startstufen steigen mit Alter und Klasse', () => { const row = [kid(4), kid(5), kid(6, 0), kid(6, 1), kid(7, 2), kid(8, 3), kid(9, 4), kid(12)]; for (const k of L.SKILLS) row.reduce((a, b) => { assert.ok(b[k].l >= a[k].l, k); return b; }); assert.equal(row[0].bach.l, 0); assert.equal(row[6].cargo.l, 4); });
+test('Ein neues Alter ändert nichts an dem, was schon gespielt ist', () => { const P = kid(4); run(P, 'bach', 0); const l = P.bach.l; S.setProfile(P, { name: 'Mia', age: 9, klasse: 4 }); assert.equal(P.bach.l, l); assert.equal(P.hase.l, 4); });
+test('Geschaffte Stufen kommen nach 2, 5 und 10 Tagen wieder', () => { const P = kid(4); run(P, 'bach', 0); assert.equal(P.bach.l, 1); assert.equal(S.pick(P, 'bach', T0 + S.DAY).review, false); let t = T0; for (const d of S.REVIEW) { t += d * S.DAY; assert.deepEqual(run(P, 'bach', 0, t), { l: 0, review: true }); } assert.equal(S.pick(P, 'bach', t + 99 * S.DAY).review, false); assert.equal(P.bach.l, 1); });
+test('Misslingt die Wiederholung, geht es dort weiter', () => { const P = kid(4); run(P, 'bach', 0); run(P, 'bach', 1, T0 + 3 * S.DAY); assert.equal(P.bach.l, 0); });
+test('Abbrechen zählt erst nach zwei Fehlversuchen', () => { const P = kid(7, 2), r = { l: 3, misses: 1, shown: false, sec: 5 }; S.giveUp(P, 'bach', r, T0); assert.equal(P.bach.l, 3); S.giveUp(P, 'bach', { ...r, misses: 2 }, T0); assert.equal(P.bach.l, 2); assert.equal(P.hist.length, 1); });
+test('Der Vorschlag passt zum Kind und wechselt ab', () => { assert.equal(S.suggestIsle(kid(4), T0), 'igel'); assert.equal(S.suggestIsle(kid(8, 3), T0), 'cargo'); const P = kid(4), seen = new Set(); for (let i = 0; i < 9; i++) { const k = S.suggest(P, T0); seen.add(k); run(P, k, 1); } assert.deepEqual([...seen].sort(), ['bach', 'floss', 'hase']); });
+test('Profil und Spielverlauf überstehen das Speichern', () => { const P = kid(7, 2); run(P, 'cargo', 0); const Q = L.clean(JSON.parse(JSON.stringify(P))); assert.deepEqual(Q.profile, P.profile); assert.deepEqual(Q.hist, P.hist); assert.deepEqual(Q.due, P.due); });
+test('Aus dem ersten Probestück wird der am weitesten gespielte Platz übernommen', () => { const P = L.fromOld({ slots: [{ cargo: { solved: 2 } }, { cargo: { solved: 9, l: 3 }, bag: { loco: 1 } }, null] }); assert.equal(P.cargo.solved, 9); assert.equal(P.bag.loco, 1); assert.equal(P.scarf, 1); assert.equal(P.profile, null); });

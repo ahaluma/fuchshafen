@@ -2,26 +2,26 @@
 import { ROD, drawFox, num, spr } from './art.js';
 import { sfx } from './audio.js';
 import { G, INK, PAPER, Puzzle, box, burst, clamp, dot, ease, lerp, look, okBtn, oval, path, poly, sky, text, waves } from './core.js';
-import { HEBEL, IGEL_MAX, bach, bridgeKey, canFill, floss, hase, hebelRandom, learn, save, torque, unlike, ways } from './logic.js';
+import { HEBEL, bach, bridgeKey, canFill, floss, hase, hebelRandom, save, torque, ways } from './logic.js';
 import { petArt } from './things.js';
 const sum = a => a.reduce((x, y) => x + y, 0);
 /** Ein Brett, links oben bei x,y. Länge v in Einheiten zu u. */
 const board = (c, v, x, y, u, h, label, rot = 0) => { c.save(); c.translate(x, y); c.rotate(rot); box(c, 1, 0, v * u - 2, h, Math.min(7, h / 3), ROD[v], Math.max(2, h * .09)); for (let i = 1; i < v; i++) path(c, 1.5, 'rgba(36,64,90,.35)', [i * u, h * .2], [i * u, h * .8]); if (label) { const f = Math.min(h * .8, u * v * .7); dot(c, v * u / 2, h / 2, f * .62, PAPER); num(c, v, v * u / 2, h / 2, f); } c.restore(); };
 const meadow = (c, y) => { sky(c, '#6fc8f2', '#e6f6e0', y); for (const [x, r] of [[.1, .3], [.55, .42], [.95, .3]]) oval(c, G.W * x, y, G.W * r, y * .22, '#b9e0a0'); spr(c, 'cloud', (G.T * 7 + G.W * .6) % (G.W + 240) - 120, y * .3, .8); c.fillStyle = '#a4db7d'; c.fillRect(0, y, G.W, G.H); };
 class Task extends Puzzle {
-  constructor(kind, done, make, task) { super(kind, done); const s = G.P[kind]; this.q = task || unlike(s, () => make(s.l)); this.fly = []; }
+  constructor(kind, done, make, task) { super(kind, done); this.q = make ? this.task(make, task) : task; this.fly = []; }
   /** Gleich breite Felder in der Auswahl unten, am Ende auf Wunsch der Haken. */
   tiles(list, ok) { const H = this.trayH - G.bottom, n = list.length + (ok ? 1 : 0), W = Math.min(G.W - 44, n * 124), w = W / n, y = G.H - this.trayH + H / 2 - 2, h = Math.min(H - 34, 110), x = i => G.W / 2 - W / 2 + w * (i + .5); return [...list.map((t, i) => ({ ...t, x: x(i), y, w: w - 8, h, draw: c => { box(c, -w / 2 + 4, -h / 2, w - 8, h, 16, '#fff', 3); t.draw(c, w - 8, h); } })), ...(ok ? [okBtn(x(n - 1), y, Math.min(h, w - 6) / 2, ok)] : [])]; }
   tool(id) { const b = this.tools().find(b => b.id === id); return b && { x: b.x, y: b.y }; }
-  async win(x, y) { this.busy = true; this.won = G.T; this.mood = 'joy'; G.P.first[this.kind] = 1; learn(G.P[this.kind], this.misses, this.shown, IGEL_MAX); save(); sfx.win(); burst(x, y, 30, { v: 360 }); await this.wait(2600); this.done(this.kind); }
+  async win(x, y) { this.busy = true; this.won = G.T; this.mood = 'joy'; this.solvedNow(); sfx.win(); burst(x, y, 30, { v: 360 }); await this.wait(2600); this.done(this.kind); }
   async fail() { this.miss(); this.busy = true; await this.wait(1100); this.mood = 'smile'; this.busy = false; this.idle = 0; }
   hop(i = 0) { return this.won ? Math.abs(Math.sin(G.T * 8 + i)) * 14 : 0; }
 }
 
 /* ---------- Bach: Bretter müssen zusammen genau so lang sein wie die Lücke ---------- */
 export class Bach extends Task {
-  constructor(done, task) { super('bach', done, bach, task); this.laid = [...this.q.start]; this.drop = null; this.walk = 0; }
-  get label() { return G.P.bach.l >= 3 || this.q.n > 5; }
+  constructor(done, task) { super('bach', done, task ? null : bach, task); this.laid = [...this.q.start]; this.drop = null; this.walk = 0; }
+  get label() { return this.level >= 3 || this.q.n > 5; }
   geo() { const h = G.H - this.trayH, n = this.q.n, bank = clamp(G.W * .17, 62, 190), u = Math.min((G.W - 2 * bank) / n, h * .22, 84), x = G.W / 2 - n * u / 2, y = h * (G.W > G.H ? .72 : .62); return { h, n, u, x, y, t: clamp(u * .5, 20, 34) }; }
   tools() { const m = Math.max(...this.q.sizes); return this.tiles(this.q.sizes.map(v => ({ id: 'b' + v, act: () => this.lay(v), draw: (c, w, h) => { const u = Math.min((w - 14) / m, 30), t = clamp(u, 16, 30); board(c, v, -v * u / 2, -t / 2, u, t, this.label); } }))); }
   lay(v) {

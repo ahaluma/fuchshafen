@@ -10,12 +10,14 @@ import { Isle } from './isle.js';
 import { GIFTS, ISLES, load, save, store } from './logic.js';
 import { SeaMap, Shelf, Title } from './map.js';
 import { openParents } from './parents.js';
+import { openProfile } from './profil.js';
 import { loadGift } from './things.js';
 /** Neue Insel: hier eintragen, dazu ISLES in logic.js, LOOK in isle.js und ART in map.js. */
 const WORK = { cargo: Cargo, cubes: Cubes, bach: Bach, hase: Hase, floss: Floss, bruecken: Bruecken, hebel: Hebel };
 /** Geschenk eines Entdeckerorts, das gefunden, aber noch nicht ausgepackt ist. */
 const FIND = { bruecken: 'bach', hebel: 'hebel' }, open = k => { const f = FIND[k], g = f && ISLES.igel.gold[f]; return f && G.P.found[f].done && !G.P.bag[g] ? g : null; };
 const nav = {
+  start: at => store.P.profile ? nav.enter(at) : openProfile(() => nav.enter(at)), enter: at => { G.P = store.P; G.P.played = true; save(); go(() => nav.map(), at.x, at.y); },
   title: () => new Title(nav), parents: openParents, map: from => new SeaMap({ ...nav, shelf: () => go(() => new Shelf(() => nav.map(from), nav)) }, from),
   isle: (id, carry) => new Isle(id, { map: () => go(() => nav.map(id)), shelf: () => go(() => new Shelf(() => nav.isle(id), nav)), work: k => open(k) ? new Unpack(id, nav, open(k)) : new WORK[k](() => { save(); go(() => open(k) ? new Unpack(id, nav, open(k)) : nav.isle(id)); }), unpack: () => new Unpack(id, nav) }, carry),
 };
@@ -32,7 +34,8 @@ cv.addEventListener('pointermove', e => { if (e.pointerId === finger) G.scene.on
 cv.addEventListener('pointerup', e => { unlock(); if (e.pointerId === finger) { finger = null; G.scene.onUp(...at(e)); } });
 cv.addEventListener('pointercancel', e => { if (e.pointerId === finger) { finger = null; G.scene.onUp(-999, -999); } });
 addEventListener('resize', resize); document.addEventListener('visibilitychange', () => pause(document.hidden));
-load(); setSound(store.sound); resize();
-await loadArt(); await Promise.all([...store.slots.map(P => loadFox(look(P))), ...GIFTS.map(k => loadGift(k, 1))]);
+load(); G.P = store.P; setSound(store.sound); resize();
+await loadArt(); await Promise.all([loadFox(look(store.P)), ...GIFTS.map(k => loadGift(k, 1))]);
 G.scene = nav.title(); document.getElementById('wait').remove(); requestAnimationFrame(loop);
+if (!store.P.profile) openProfile(() => nav.enter({ x: G.W / 2, y: G.H / 2 }));
 if (test !== null) window.T = { G, nav, go, store, WORK };

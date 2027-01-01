@@ -2,12 +2,12 @@
 import { drawFox, rr, spr } from './art.js';
 import { sfx } from './audio.js';
 import { CRATE, G, INK, PALLET, PAL_H, PAPER, Puzzle, box, bubble, burst, clamp, crate, ease, lerp, look, okBtn, oval, pallet, path, sky, text, waves } from './core.js';
-import { bundle, cargo, learn, save, split, unlike, CARGO_MAX } from './logic.js';
+import { bundle, cargo, split } from './logic.js';
 import { crane, ship } from './things.js';
 const PW = 92, CW = 23, DECK = 262, GROUND = 252, FLY = .42, QP = 61;
 export class Cargo extends Puzzle {
   constructor(done, task) {
-    super('cargo', done); const s = G.P.cargo, t = this.q = task || unlike(s, () => cargo(s.l)); const [z, e] = split(t.kind === 'fill' ? t.start : t.a);
+    super('cargo', done); const t = this.q = this.task(cargo, task); const [z, e] = split(t.kind === 'fill' ? t.start : t.a);
     this.deck = { z, e }; this.quay = t.kind === 'join' ? { z: split(t.b)[0], e: split(t.b)[1] } : { z: 0, e: 0 }; this.sign = { z: 0, e: 0 }; this.fly = []; this.hook = null; this.tilt = 0; this.sink = z * 10 + e; this.flash = 0;
   }
   geo() { const h = G.H - this.trayH, tall = G.W < h * 1.3, w = tall ? 182 : 205, u = Math.min(h / 360, G.W / (tall ? 564 : 690)), W = G.W / u, x = W - w - 24; return { u, W, h: h / u, x, w, left: x - w + 14, cx: x - w - 26, oy: Math.max(0, h / u - 360) * .6 }; }
@@ -44,7 +44,7 @@ export class Cargo extends Puzzle {
     }
     const have = t.kind === 'join' ? this.total(this.sign) : t.kind === 'give' ? this.total(this.quay) : this.total(), want = t.kind === 'give' ? t.b : t.goal;
     if (have !== want) { this.miss(); this.more = have < want ? 1 : -1; this.tilt = .05 * (have > want ? 1 : -1); await this.wait(1100); this.tilt = 0; this.mood = 'smile'; this.busy = false; this.idle = 0; return; }
-    this.won = G.T; this.mood = 'joy'; G.P.first.cargo = 1; learn(G.P.cargo, this.misses, this.shown, CARGO_MAX); save(); sfx.win(); burst(G.W / 2, G.H * .3, 30, { v: 380 });
+    this.won = G.T; this.mood = 'joy'; this.solvedNow(); sfx.win(); burst(G.W / 2, G.H * .3, 30, { v: 380 });
     const [z, e] = split(t.goal); this.card = t.kind === 'join' ? `${t.a} + ${t.b} = ${t.goal}` : t.kind === 'give' ? `${t.a} − ${t.b} = ${t.goal}` : e ? `${z * 10} + ${e} = ${t.goal}` : `${t.goal}`;
     await this.wait(2700); this.done('cargo');
   }
