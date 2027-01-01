@@ -18,7 +18,7 @@ export class Cargo extends Puzzle {
   tools() {
     const t = this.q, H = this.trayH - G.bottom, y = G.H - this.trayH + H / 2 - 2, W = G.W - 32, cell = Math.min(W / 5.2, 118), h = H - 34, x0 = G.W / 2 - Math.min(W, cell * 5.2) / 2, at = i => x0 + cell * (i + .5), r = Math.min(h * .44, cell * .44), out = [okBtn(x0 + cell * 4.7, y, r, () => this.check())];
     if (t.kind === 'fill') { const b = Math.min(h * .84, cell * .9); if (t.pallets) out.push({ id: 'z', x: at(0), y, w: cell * .94, h, act: () => this.add('z'), draw: c => { box(c, -cell * .47, -h / 2, cell * .94, h, 16, '#fff', 3); pallet(c, -b * .45, b * .2, b * .9); } }); out.push({ id: 'e', x: at(t.pallets ? 1 : .5), y, w: cell * .94, h, act: () => this.add('e'), draw: c => { box(c, -cell * .47, -h / 2, cell * .94, h, 16, '#fff', 3); crate(c, -b * .22, b * .22, b * .44); } }); }
-    if (t.kind === 'join') for (const [i, k] of [[1, 'z'], [2.1, 'e']]) for (const d of [1, -1]) out.push({ id: k + d, x: at(i), y: y - d * h * .36, w: cell, h: h * .3, act: () => { const n = this.sign[k] + d; this.sign[k] = (n + 10) % 10; }, draw: c => path(c, 8, INK, [-15, d * 6], [0, -d * 7], [15, d * 6]) });
+    if (t.kind === 'join') for (const [i, k] of [[2.2, 'z'], [3, 'e']]) for (const d of [1, -1]) out.push({ id: k + d, x: at(i), y: y - d * h * .36, w: cell * .8, h: h * .3, act: () => { const n = this.sign[k] + d; this.sign[k] = (n + 10) % 10; }, draw: c => path(c, 8, INK, [-15, d * 6], [0, -d * 7], [15, d * 6]) });
     if (t.kind === 'give') out.push({ id: 'open', x: at(.25), y, w: cell * 1.3, h, act: () => this.open(), draw: c => { const b = Math.min(h * .5, cell * .5); box(c, -cell * .65, -h / 2, cell * 1.3, h, 16, '#fff', 3); pallet(c, -cell * .58, b * .28, b); path(c, 5, INK, [-2, 0], [12, 0], [6, -6]); path(c, 5, INK, [12, 0], [6, 6]); for (let j = 0; j < 4; j++) crate(c, cell * .2 + (j % 2) * b * .36, b * .34 - (j > 1 ? b * .36 : 0), b * .32); } });
     return out;
   }
@@ -66,7 +66,7 @@ export class Cargo extends Puzzle {
     c.fillStyle = '#d9b98a'; c.fillRect(-10, gy, edge + 10, 110); c.fillStyle = '#b98d5c'; c.fillRect(-10, gy + 108, edge + 10, 400); path(c, 4, INK, [-10, gy], [edge, gy], [edge, gy + 400]);
     // Schiff mit Ladung
     const moving = k => this.fly.filter(f => f.k === k && f.then && this.isDeck(f)).length; c.save(); c.translate(g.x + away, DECK + oy + Math.sin(G.T * 1.4) * 2 + this.sink * .1); c.rotate(this.lean || 0); c.translate(-g.x, -DECK - oy);
-    ship(c, g.x, DECK + oy, g.w, { cabin: false, tag: t.kind === 'fill' ? null : t.kind === 'join' ? (this.won ? t.goal : t.a) : this.won ? t.goal : t.a });
+    ship(c, g.x, DECK + oy, g.w, { cabin: false, tag: t.kind === 'fill' ? null : t.kind === 'join' ? (this.won ? t.goal : this.total(this.quay) ? t.a : '?') : this.won ? t.goal : t.a });
     for (let i = 0; i < this.deck.z - moving('z'); i++) { const [x, y] = this.deckAt('z', i); pallet(c, x, y, PW); if (this.flash && i === this.deck.z - 1) { c.globalAlpha = this.flash * .7; rr(c, x, y - PW * PAL_H, PW, PW * PAL_H, 6); c.fillStyle = '#fff'; c.fill(); c.globalAlpha = 1; } }
     for (let i = 0; i < this.deck.e - moving('e'); i++) crate(c, ...this.deckAt('e', i), CW);
     c.restore();
@@ -80,7 +80,7 @@ export class Cargo extends Puzzle {
     c.restore();
     this.tray(c); const H = this.trayH - G.bottom, cell = Math.min((G.W - 32) / 5.2, 118), h = H - 34, y = G.H - this.trayH + H / 2 - 2, x0 = G.W / 2 - Math.min(G.W - 32, cell * 5.2) / 2;
     const tile = (i, v, col, hh) => { const w = cell * .8; box(c, x0 + cell * (i + .5) - w / 2, y - hh / 2, w, hh, 14, col); text(c, v, x0 + cell * (i + .5), y, Math.min(hh * .74, w * .8)); };
-    if (!this.card) { const d = t.kind === 'join' ? this.sign : t.kind === 'give' ? this.quay : this.deck, i = t.kind === 'join' ? [1, 2.1] : t.kind === 'give' ? [1.65, 2.6] : [2.2, 3.1], hh = t.kind === 'join' ? h * .42 : h * .72; if (!this.busy || t.kind !== 'fill') { tile(i[0], d.z, PALLET, hh); tile(i[1], d.e, CRATE, hh); } } else text(c, this.card, G.W / 2, y, Math.min(h * .6, G.W / this.card.length * 1.4));
+    if (!this.card) { const d = t.kind === 'join' ? this.sign : t.kind === 'give' ? this.quay : this.deck, i = t.kind === 'join' ? [2.2, 3] : t.kind === 'give' ? [1.65, 2.6] : [2.2, 3.1], hh = t.kind === 'join' ? h * .42 : h * .72; if (!this.busy || t.kind !== 'fill') { tile(i[0], d.z, PALLET, hh); tile(i[1], d.e, CRATE, hh); if (t.kind === 'join') { const q = `${t.a} + ${t.b} =`, w = cell * 2.1; text(c, q, x0 + cell * 1.15, y, Math.min(hh * .74, w / q.length * 1.75)); } } } else text(c, this.card, G.W / 2, y, Math.min(h * .6, G.W / this.card.length * 1.4));
   }
   isDeck(f) { return f.to[0] > this.geo().cx; }
 }
