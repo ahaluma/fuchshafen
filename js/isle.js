@@ -5,22 +5,24 @@ import { G, INK, PAPER, Scene, bubble, clamp, crate, dot, go, lerp, look, oval, 
 import { suggest } from './lernen.js';
 import { ORTE as EIS } from './eis.js';
 import { ORTE_OBST } from './obst.js';
+import { ORTE_SPIEGEL } from './spiegel.js';
 import { ISLES, solved, waiting } from './logic.js';
 import { crane, cubesArt, petArt, ship } from './things.js';
-const WORLD = { igel: 1120, eis: 1250, obst: 1250, cargo: 900, cubes: 900 }, WORK = 330, DOCKS = { igel: 700, eis: 760, obst: 760, cargo: 700, cubes: 700 };
-const ORTE = { ...EIS, ...ORTE_OBST };
+const WORLD = { igel: 1120, eis: 1250, obst: 1250, spiegel: 1250, cargo: 900, cubes: 900 }, WORK = 330, DOCKS = { igel: 700, eis: 760, obst: 760, spiegel: 760, cargo: 700, cubes: 700 };
+const ORTE = { ...EIS, ...ORTE_OBST, ...ORTE_SPIEGEL };
 /** Arbeitsplätze. find sind Entdeckerorte mit goldenem Schild. */
-const SITES = { obst: [{ k: 'beet', x: 210, y: .3 }, { k: 'teilen', x: 610, y: .3 }, { k: 'markt', x: 910, y: .3 }, { k: 'reihen', x: 1120, y: .8, find: 'beete' }], eis: [{ k: 'weg', x: 210, y: .3 }, { k: 'zahl', x: 610, y: .3 }, { k: 'eis', x: 900, y: .3 }, { k: 'becher', x: 1110, y: .8, find: 'sorten' }], cargo: [{ k: 'cargo', x: WORK, y: .3 }], cubes: [{ k: 'cubes', x: WORK, y: .3 }], igel: [{ k: 'bach', x: 210, y: .3 }, { k: 'hase', x: 540, y: .3 }, { k: 'floss', x: 860, y: .3 }, { k: 'bruecken', x: 390, y: .8, find: 'bach' }, { k: 'hebel', x: 1010, y: .8, find: 'hebel' }] };
+const SITES = { spiegel: [{ k: 'spiegel', x: 210, y: .3 }, { k: 'muster', x: 610, y: .3 }, { k: 'form', x: 910, y: .3 }, { k: 'achsen', x: 1120, y: .8, find: 'achsen' }], obst: [{ k: 'beet', x: 210, y: .3 }, { k: 'teilen', x: 610, y: .3 }, { k: 'markt', x: 910, y: .3 }, { k: 'reihen', x: 1120, y: .8, find: 'beete' }], eis: [{ k: 'weg', x: 210, y: .3 }, { k: 'zahl', x: 610, y: .3 }, { k: 'eis', x: 900, y: .3 }, { k: 'becher', x: 1110, y: .8, find: 'sorten' }], cargo: [{ k: 'cargo', x: WORK, y: .3 }], cubes: [{ k: 'cubes', x: WORK, y: .3 }], igel: [{ k: 'bach', x: 210, y: .3 }, { k: 'hase', x: 540, y: .3 }, { k: 'floss', x: 860, y: .3 }, { k: 'bruecken', x: 390, y: .8, find: 'bach' }, { k: 'hebel', x: 1010, y: .8, find: 'hebel' }] };
 const LOOK = {
   igel: { friend: 'igel', ground: '#b9df86', dark: '#a3cf6e', edge: '#7cab4f', far: '#9ccf8a', trees: [[50, .02, 'tree'], [370, 0, 'tree2'], [1060, .02, 'tree2'], [60, .95, 'tree2']] },
   eis: { friend: 'seal', ground: '#eef7fc', dark: '#d5e9f3', edge: '#9cc7dc', far: '#b9dcf0', trees: [[50, .02, 'snowpine'], [390, .02, 'snowpine'], [1060, .03, 'snowpine'], [1215, .1, 'snowpine'], [70, .95, 'snowpine']] },
   obst: { friend: 'monkey', ground: '#c9e08a', dark: '#b2cf6f', edge: '#86a94b', far: '#9ccf8a', trees: [[50, .02, 'tree2'], [395, .02, 'tree'], [1070, .03, 'tree2'], [1215, .1, 'tree'], [70, .95, 'tree']] },
+  spiegel: { friend: 'turtle', ground: '#dccdf2', dark: '#c9b6e6', edge: '#9a82c4', far: '#c7b3e6', trees: [[50, .02, 'pine'], [395, .02, 'tree2'], [1070, .03, 'pine'], [1215, .1, 'tree2'], [70, .95, 'pine']] },
   cargo: { friend: 'penguin', ground: '#ecd3a0', dark: '#dcbf87', edge: '#b98d5c', far: '#9bd8c4', trees: [[40, .05, 'palm'], [850, .06, 'palm'], [90, .95, 'palm']] },
   cubes: { friend: 'bear', ground: '#a4db7d', dark: '#8fcb68', edge: '#6aa84c', far: '#b9a6dc', trees: [[30, .02, 'pine'], [110, .1, 'pine'], [860, .08, 'pine'], [60, .95, 'pine']] },
 };
 export class Isle extends Scene {
   /** nav: { map, work, unpack } */
-  constructor(id, nav) { super(); this.id = id; this.nav = nav; this.L = LOOK[id]; this.w = WORLD[id]; this.dock = DOCKS[id]; this.x = clamp(G.P.at?.[id] ?? (id === 'eis' || id === 'obst' ? 455 : SITES[id].length > 1 ? 480 : WORK + 175), 40, this.w - 40); this.y = .55; this.to = null; this.cam = null; }
+  constructor(id, nav) { super(); this.id = id; this.nav = nav; this.L = LOOK[id]; this.w = WORLD[id]; this.dock = DOCKS[id]; this.x = clamp(G.P.at?.[id] ?? (['eis', 'obst', 'spiegel'].includes(id) ? 455 : SITES[id].length > 1 ? 480 : WORK + 175), 40, this.w - 40); this.y = .55; this.to = null; this.cam = null; }
   geo() { const u = clamp(Math.min(G.H / (G.phone ? 440 : 560), G.W / 430), .55, 1.6), hz = Math.round(G.H * .46), d = G.H * .4; return { u, hz, d, view: G.W / u }; }
   px(x, y) { const g = this.geo(); return [(x - this.cam) * g.u, g.hz + 22 * g.u + y * g.d]; }
   buttons() { return [this.corner('bMap', () => this.nav.map())]; }

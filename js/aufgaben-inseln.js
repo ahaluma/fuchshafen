@@ -56,4 +56,32 @@ art('markt', (l, r) => {
 /** Entdeckerort: n Pflanzen in gleich lange Reihen. Welche Reihenzahlen gehen auf? */
 export const BEETE = [6, 7, 12], teiler = n => Array.from({ length: n }, (_, i) => i + 1).filter(k => n % k === 0);
 
+/* ---------- Spiegelinsel ---------- */
+/** Ganzes Bild g mit fest vorgegebenen Feldern (fest). Antwort: das ganze Bild, symmetrisch zu allen Achsen. */
+art('spiegel', (l, r) => {
+  const [w, h, n, farben, quer, hoch] = [[2, 2, 2, 1, 1, 0], [2, 3, 3, 2, 1, 0], [3, 4, 5, 3, 1, 0], [5, 2, 5, 3, 0, 1], [3, 2, 3, 3, 1, 1]][l], W = quer ? w * 2 : w, H = hoch ? h * 2 : h, cells = mische(Array.from({ length: w * h }, (_, i) => i), r).slice(0, n), q = Array.from({ length: h }, () => Array(w).fill(0)); cells.forEach(i => { q[Math.floor(i / w)][i % w] = int(r, 1, farben); });
+  const sol = Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => q[hoch && y >= h ? H - 1 - y : y][quer && x >= w ? W - 1 - x : x])), fest = sol.map((row, y) => row.map((_, x) => x < w && y < h)); return { w: W, h: H, quer: !!quer, hoch: !!hoch, farben, fest, g: sol.map((row, y) => row.map((v, x) => fest[y][x] ? v : 0)), sol };
+}, (q, a) => ja(a.every((row, y) => row.every((v, x) => (!q.fest[y][x] || v === q.g[y][x]) && (!q.quer || v === row[q.w - 1 - x]) && (!q.hoch || v === a[q.h - 1 - y][x])))));
+/** Muster. Bilder wiederholen sich nach p Plätzen, Zahlen folgen einer Regel: mal m, dann der Reihe nach plus d. */
+const folgt = (q, s) => q.p ? s.every((v, i) => i < q.p || v === s[i - q.p]) : s.every((v, i) => !i || v === s[i - 1] * q.m + q.d[(i - 1) % q.d.length] + (q.inc || 0) * (i - 1));
+art('muster', (l, r) => {
+  if (l < 3) { const f = mische([0, 1, 2, 3], r), base = [[f[0], f[1]], pickOf(r, [[f[0], f[0], f[1]], [f[0], f[1], f[1]], [f[0], f[1], f[2]]]), pickOf(r, [[f[0], f[1], f[2], f[1]], [f[0], f[0], f[1], f[2]], [f[0], f[1], f[2]]])][l], n = [6, 8, 9][l], sol = Array.from({ length: n }, (_, i) => base[i % base.length]), gaps = l < 2 ? [n - 2, n - 1].slice(l ? 0 : 1) : [int(r, 4, 5), int(r, 6, 7)]; return { p: base.length, seq: sol.map((v, i) => gaps.includes(i) ? null : v), wahl: [...new Set([...base, f[3], f[2]])].sort(), sol }; }
+  const q = l === 3 ? { m: 1, d: [pickOf(r, [2, 3, 4, 5, 10, -2, -3])] } : pickOf(r, [{ m: 2, d: [0] }, { m: 1, d: [3], inc: 2 }, { m: 1, d: [1], inc: 1 }, { m: 1, d: [5, -2] }, { m: 1, d: [2, 4] }]), a = l === 3 ? (q.d[0] < 0 ? int(r, 20, 30) : int(r, 1, 9)) : q.inc ? 1 : int(r, 1, 4), sol = [a]; while (sol.length < 6) { const i = sol.length; sol.push(sol[i - 1] * q.m + q.d[(i - 1) % q.d.length] + (q.inc || 0) * (i - 1)); }
+  const gaps = l === 3 ? [int(r, 3, 4), 5] : [4, 5], right = gaps.map(i => sol[i]); return { ...q, zahl: true, seq: sol.map((v, i) => gaps.includes(i) ? null : v), wahl: [...new Set([...right, ...mische([right[0] + 1, right[1] - 1, right[1] + 2, right[0] - 1, right[1] + 1].filter(v => v > 0 && !right.includes(v)), r).slice(0, 2)])].sort((a, b) => a - b), sol };
+}, (q, s) => ja(s.length === q.seq.length && s.every((v, i) => v !== null && (q.seq[i] === null || q.seq[i] === v)) && folgt(q, s)));
+/** Formen mit Zahl der Ecken und rechten Winkeln. */
+export const FORM = { kreis: [0, 0], dreieck: [3, 0], rdreieck: [3, 1], quadrat: [4, 4], rechteck: [4, 4], raute: [4, 0], trapez: [4, 0], fuenfeck: [5, 0], sechseck: [6, 0] };
+export const passt = (w, k) => w.k ? k === w.k : w.ecken !== undefined ? FORM[k][0] === w.ecken : FORM[k][1] > 0;
+art('form', (l, r) => {
+  const all = [['kreis', 'dreieck', 'quadrat'], ['kreis', 'dreieck', 'quadrat', 'rechteck'], ['dreieck', 'rdreieck', 'quadrat', 'rechteck', 'raute', 'kreis'], Object.keys(FORM), Object.keys(FORM)][l], want = l < 2 ? { k: pickOf(r, ['kreis', 'dreieck', 'quadrat']) } : l === 2 ? { ecken: pickOf(r, [3, 4]) } : l === 3 ? { ecken: pickOf(r, [3, 4, 5, 6]) } : { recht: true }, yes = all.filter(k => passt(want, k)), no = all.filter(k => !passt(want, k)), n = [2, 3, 4, 4, 4][l], m = [3, 4, 5, 5, 5][l];
+  const list = mische([...Array.from({ length: n }, () => pickOf(r, yes)), ...Array.from({ length: m }, () => pickOf(r, no))], r).map(k => ({ k, rot: l ? int(r, 0, 7) * 22.5 : 0, s: l ? pickOf(r, [.7, .85, 1]) : 1, c: int(r, 0, 5) })); return { want, list, sol: list.flatMap((f, i) => passt(want, f.k) ? [i] : []) };
+}, (q, a) => ja(q.list.every((f, i) => passt(q.want, f.k) === a.includes(i))));
+
+/** Entdeckerort: Spiegelachsen. Ecken der Form um die Mitte, Winkel in Grad. */
+const eck = (n, r, a0) => Array.from({ length: n }, (_, i) => { const a = (a0 + i * 360 / n) * Math.PI / 180; return [Math.cos(a) * r, Math.sin(a) * r]; });
+const SCHRAEG = Math.atan2(2, 3) * 180 / Math.PI;
+export const ACHSEN = [{ p: [[-.9, -.6], [.9, -.6], [.9, .6], [-.9, .6]], w: [0, SCHRAEG, 60, 90, 120, 180 - SCHRAEG] }, { p: eck(3, 1, -90), w: [0, 30, 60, 90, 120, 150] }, { p: eck(4, 1, 45), w: [0, 20, 45, 70, 90, 110, 135, 160] }];
+/** Liegt die Form nach dem Falten an dieser Linie genau auf sich selbst? */
+export const achse = (p, grad) => { const a = grad * Math.PI / 90, c = Math.cos(a), s = Math.sin(a); return p.every(([x, y]) => p.some(([u, v]) => Math.hypot(u - (x * c + y * s), v - (x * s - y * c)) < .01)); };
+
 export const NEU = Object.keys(MACH);
