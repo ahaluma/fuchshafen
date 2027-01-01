@@ -9,7 +9,7 @@ export class Task extends Puzzle {
   /** Gleich breite Felder in der Auswahl unten, am Ende auf Wunsch der Haken. */
   tiles(list, ok) {
     const p = this.panel(), n = list.length + (ok ? 1 : 0), W = G.phone ? p.w : Math.min(p.w - 12, n * 124), cols = !G.phone ? n : n > 5 ? 2 : 1, rows = Math.ceil(n / cols), w = W / cols, h = Math.min(p.h / rows - (G.phone ? 6 : 0), 110), x = i => p.cx - W / 2 + w * (i % cols + .5), y = i => p.y + p.h / rows * (Math.floor(i / cols) + .5);
-    return [...list.map((t, i) => ({ ...t, x: x(i), y: y(i), w: w - 8, h, draw: c => { box(c, -w / 2 + 4, -h / 2, w - 8, h, 16, '#fff', 3); t.draw(c, w - 8, h); } })), ...(ok ? [okBtn(x(n - 1), y(n - 1), Math.min(h, w - 6) / 2, ok)] : [])];
+    return [...list.map((t, i) => ({ ...t, zieh: !['weg', 'minus'].includes(t.id), bild: t.draw, x: x(i), y: y(i), w: w - 8, h, draw: c => { box(c, -w / 2 + 4, -h / 2, w - 8, h, 16, '#fff', 3); t.draw(c, w - 8, h); } })), ...(ok ? [okBtn(x(n - 1), y(n - 1), Math.min(h, w - 6) / 2, ok)] : [])];
   }
   tool(id) { const b = this.tools().find(b => b.id === id); return b && { x: b.x, y: b.y }; }
   async win(x, y) { this.busy = true; this.won = G.T; this.mood = 'joy'; this.solvedNow(); sfx.win(); burst(x, y, 30, { v: 360 }); await this.wait(2600); this.done(this.kind); }

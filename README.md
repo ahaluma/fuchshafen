@@ -10,7 +10,7 @@ Mathe-Spielinseln für Kinder von 4 bis 10 Jahren. Jede Insel ist fast ein eigen
 | Kisteninsel | Schiffe mit dem Kran beladen: Zehner und Einer, Ergänzen |
 | Bauinsel | Würfelhäuser nach Bild oder Zahlenplan: räumliches Denken. Die Farben der Blöcke sind frei, der Hammer nimmt den obersten weg |
 | Obstinsel | Beete (Einmaleins), gerecht teilen, Marktstand (Geld), ein Entdeckerort: Welche Reihen gehen auf? |
-| Spiegelinsel | Mosaike spiegeln, Muster und Zahlenfolgen, Formen fangen, ein Entdeckerort: Spiegelachsen durch Falten finden |
+| Spiegelinsel | Schmetterling spiegeln, Muster und Zahlenfolgen auf Hüpfsteinen, Formen ins Loch im Weg legen, ein Entdeckerort: Spiegelachsen durch Falten finden |
 
 ## Starten
 
@@ -36,6 +36,10 @@ Alle Daten bleiben im Browser des Geräts (`localStorage`, Schlüssel `fuchshafe
 ## Aufgaben (`js/aufgaben.js`)
 
 Jede Aufgabe wird rückwärts gebaut: zuerst die Lösung (`sol`), daraus die Aufgabe. Der Prüfer (`PRUEFER`) kennt `sol` nicht und nimmt jede richtige Antwort an, egal wie sie entstanden ist. Eine neue Aufgabenart braucht beides: einen Erzeuger über `gebaut()` und einen Eintrag in `PRUEFER`. Für neue Inseln steht beides zusammen in `js/aufgaben-inseln.js`: `art(name, bauen, prüfen)`.
+
+## Spielweise aus Fuchsinseln
+
+Aufgaben, die es in Fuchsinseln gibt, sehen hier genauso aus und werden genauso bedient: Der Fuchs steht in der Landschaft, unten liegen die Teile, jedes Teil lässt sich antippen oder ziehen, und jeder Zug wird gleich geprüft. Grundlage ist `Fuchs` in `js/fuchs.js`, Vorbilder sind `js/falter.js`, `js/steine.js`, `js/garten.js` und `js/stand.js`. Die Erzeuger liegen in `js/aufgaben-fuchs.js`.
 
 ## Regeln für neue Inseln
 

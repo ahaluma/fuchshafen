@@ -14,7 +14,7 @@ export function learn(s, misses, shown, max) {
   return s;
 }
 /** Die letzten vier Aufgaben kommen nicht gleich wieder. */
-export function unlike(s, make) { let t, k; for (let i = 0; i < 30; i++) { t = make(); k = JSON.stringify([t.goal, t.a, t.h, t.n, t.left, t.start, t.k, t.ziel, t.seq, t.g, t.list?.map(f => f.k)]); if (!s.recent.includes(k)) break; } s.recent = [...s.recent, k].slice(-4); return t; }
+export function unlike(s, make) { let t, k; for (let i = 0; i < 30; i++) { t = make(); k = JSON.stringify([t.goal, t.a, t.h, t.n, t.left, t.start, t.k, t.ziel, t.seq, t.cells, t.price, t.form, t.hole, t.list?.map(f => f.k)]); if (!s.recent.includes(k)) break; } s.recent = [...s.recent, k].slice(-4); return t; }
 
 /* ---------- Inseln und ihre Geschenke ---------- */
 /** Jede Insel ist ein eigenes Spiel mit eigenen Geschenken. Das letzte ist golden, `set` ergibt zusammen etwas Großes. */

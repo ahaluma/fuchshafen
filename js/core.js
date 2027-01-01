@@ -2,7 +2,7 @@
 import { FONT, rr, spr } from './art.js';
 import { sfx } from './audio.js';
 import { finish, giveUp, pick } from './lernen.js';
-import { pruefe, save, stars, unlike } from './logic.js';
+import { MACH, pruefe, save, stars, unlike } from './logic.js';
 export const INK = '#24405a', PAPER = '#fffaf0', TAU = Math.PI * 2;
 /** full ist die ganze nutzbare Breite. Im Handy-Querformat (phone) liegt das Bedienfeld rechts, W ist dann nur die Spielwelt daneben. ox ist der Rand links neben der Kamera. */
 export const G = { full: 0, ox: 0, ir: 0, phone: false, get W() { return this.full - (this.scene?.side || 0); }, H: 0, T: 0, top: 0, bottom: 0, left: 0, right: 0, scene: null, P: null, wipe: null };
@@ -43,13 +43,15 @@ export class Scene {
   btnR() { return clamp(Math.min(G.W, G.H) * .072, 28, 44); }
   buttons() { return []; }
   corner(key, act, right = false) { const r = this.btnR(); return { id: key, key, act, r, x: right ? G.W - G.right - r - 12 : G.left + r + 12, y: G.top + r + 12 }; }
-  drawButtons(c) { for (const b of this.buttons()) { const k = this.pressed === b.id ? .9 : 1; if (b.draw) { c.save(); c.translate(b.x, b.y); c.scale(k, k); b.draw(c, b); c.restore(); } else spr(c, b.key, b.x, b.y, b.r / 45 * k); if (b.hold && this.ring) { c.beginPath(); c.arc(b.x, b.y, b.r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * this.ring / b.hold); c.lineWidth = 7; c.strokeStyle = '#ffd23f'; c.stroke(); } } }
+  drawButtons(c) { for (const b of this.buttons()) { const k = this.pressed === b.id ? .9 : 1; if (b.draw) { c.save(); c.translate(b.x, b.y); c.scale(k, k); b.draw(c, b); c.restore(); } else spr(c, b.key, b.x, b.y, b.r / 45 * k); if (b.hold && this.ring) { c.beginPath(); c.arc(b.x, b.y, b.r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * this.ring / b.hold); c.lineWidth = 7; c.strokeStyle = '#ffd23f'; c.stroke(); } } if (this.zug && this.btn?.bild) { c.save(); c.translate(this.zug.x, this.zug.y); this.btn.bild(c, this.btn.w, this.btn.h); c.restore(); } }
   hit(b, x, y, more = 8) { return b.w ? Math.abs(x - b.x) < b.w / 2 + more / 2 && Math.abs(y - b.y) < b.h / 2 + more / 2 : Math.hypot(x - b.x, y - b.y) < b.r + more; }
+  /** Teile aus der Auswahl lassen sich antippen oder auf die Spielfläche ziehen. */
+  ziel(x, y) { return G.phone ? x < G.W : y < G.H - (this.trayH || 0); }
   /** Knöpfe mit hold öffnen sich erst nach so vielen Sekunden Drücken. Ein Ring zeigt, wie weit es ist. */
   press(dt) { const b = this.btn; if (b?.hold) { this.ring = (this.ring || 0) + dt; if (this.ring >= b.hold) { this.ring = 0; this.pressed = this.btn = null; b.act(); } } else this.ring = 0; }
   onDown(x, y) { this.idle = 0; const b = this.buttons().find(b => this.hit(b, x, y)); if (b) { this.pressed = b.id; this.btn = b; sfx.tap(); return; } this.down?.(x, y); }
-  onMove(x, y) { this.idle = 0; if (!this.btn) this.move?.(x, y); }
-  onUp(x, y) { const b = this.btn; this.pressed = this.btn = null; if (b) { if (b.hold) { this.ring = 0; b.early?.(); } else if (this.hit(b, x, y, 24)) b.act(); return; } this.up?.(x, y); }
+  onMove(x, y) { this.idle = 0; if (!this.btn) this.move?.(x, y); else if (this.btn.zieh && !this.hit(this.btn, x, y, 4)) this.zug = { x, y }; else this.zug = null; }
+  onUp(x, y) { const b = this.btn, zug = this.zug; this.pressed = this.btn = this.zug = null; if (b) { if (zug && x >= 0 && this.ziel(x, y)) return b.act(); if (b.hold) { this.ring = 0; b.early?.(); } else if (this.hit(b, x, y, 24)) b.act(); return; } this.up?.(x, y); }
 }
 /** Grundlage der Aufgaben: helles Feld unten, Haus oben links, Hand nach einer Pause, Fehlversuche. */
 export class Puzzle extends Scene {
@@ -73,12 +75,16 @@ export class Puzzle extends Scene {
   tray(c) { if (G.phone) { c.fillStyle = PAPER; c.fillRect(G.W, 0, this.side + G.ir, G.H); path(c, 4, INK, [G.W, -4], [G.W, G.H + 4]); return; } const h = this.trayH, m = Math.min(16, G.W * .03); box(c, m, G.H - h + 4, G.W - 2 * m, h - G.bottom - 12, 24, PAPER, 0); }
   /** Zuerst zeigt die Hand nur, wo es weitergeht. Den richtigen Handgriff zeigt sie nach zwei Fehlversuchen oder langer Pause. */
   hand(c) {
-    if (this.star !== undefined) { const q = Math.min(1, (G.T - this.star) * 2.5), r = this.btnR(), x = G.left + r * 2 + 30, y = G.top + r + 12, k = 1 + Math.sin(q * Math.PI) * .6, n = String(stars(G.P)), f = r * .8; box(c, x - f * .7, y - f * .75, f * (1.7 + n.length * .62), f * 1.5, f * .75, INK, 0); spr(c, 'spark', x, y, r / 24 * k); c.font = `800 ${f}px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#ffd23f'; c.fillText(n, x + f * .65, y + f * .05); }
+    this.sterne(c);
     const first = !G.P.first[this.kind], solve = this.misses >= 2 || this.idle > 24; if (this.busy || this.idle < (first ? 2.5 : this.misses >= 2 ? 4 : 9)) return;
     const p = this.hint(solve); if (!p) return; if (this.idle > 25) this.shown = true; spr(c, 'hand', p.x, p.y + Math.abs(Math.sin(G.T * 3)) * 14, size() * .8);
   }
+  /** Nach dem Lösen: die neue Zahl der Sterne neben dem Knopf. */
+  sterne(c) { if (this.star !== undefined) { const q = Math.min(1, (G.T - this.star) * 2.5), r = this.btnR(), x = G.left + r * 2 + 30, y = G.top + r + 12, k = 1 + Math.sin(q * Math.PI) * .6, n = String(stars(G.P)), f = r * .8; box(c, x - f * .7, y - f * .75, f * (1.7 + n.length * .62), f * 1.5, f * .75, INK, 0); spr(c, 'spark', x, y, r / 24 * k); c.font = `800 ${f}px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#ffd23f'; c.fillText(n, x + f * .65, y + f * .05); } }
   miss() { this.misses++; this.mood = 'sad'; sfx.no(); }
 }
+/** Neue Aufgabe einer Art, bevor feststeht, welche Spielweise sie bekommt. */
+export const neu = (kind, ...more) => { const { l } = pick(G.P, kind, Date.now()); return unlike(G.P[kind], () => MACH[kind](l, Math.random, ...more)); };
 /** Runder oder eckiger grüner Haken. */
 export const okBtn = (x, y, r, act) => ({ id: 'ok', x, y, r, act, draw: c => { dot(c, 0, 0, r, '#7ed957', r * .1); path(c, r * .22, PAPER, [-r * .42, r * .03], [-r * .1, r * .35], [r * .46, -r * .34]); } });
 

@@ -1,7 +1,7 @@
 // Spielen ohne Netz. Mit Netz kommt immer die neueste Fassung, ohne Netz die zuletzt gespeicherte.
 // Neue Dateien hier eintragen, der Test vergleicht die Liste mit dem Ordner js.
-const CACHE = 'fuchshafen-7';
-const FILES = ['./', 'manifest.json', 'icons/icon-192.png', 'js/art.js', 'js/audio.js', 'js/aufgaben-inseln.js', 'js/aufgaben.js', 'js/cargo.js', 'js/core.js', 'js/cubes.js', 'js/eis.js', 'js/far.js', 'js/fleet.js', 'js/geraet.js', 'js/gift.js', 'js/heimat.js', 'js/i18n.js', 'js/igel.js', 'js/isle.js', 'js/lernen.js', 'js/logic.js', 'js/lux.js', 'js/main.js', 'js/map.js', 'js/obst.js', 'js/parents.js', 'js/profil.js', 'js/spiegel.js', 'js/sterne.js', 'js/task.js', 'js/texte.js', 'js/things.js', 'js/wildart.js'];
+const CACHE = 'fuchshafen-8';
+const FILES = ['./', 'manifest.json', 'icons/icon-192.png', 'js/art.js', 'js/audio.js', 'js/aufgaben-fuchs.js', 'js/aufgaben-inseln.js', 'js/aufgaben.js', 'js/cargo.js', 'js/core.js', 'js/cubes.js', 'js/eis.js', 'js/falter.js', 'js/far.js', 'js/fleet.js', 'js/fuchs.js', 'js/garten.js', 'js/geraet.js', 'js/gift.js', 'js/heimat.js', 'js/i18n.js', 'js/igel.js', 'js/isle.js', 'js/lernen.js', 'js/logic.js', 'js/lux.js', 'js/main.js', 'js/map.js', 'js/obst.js', 'js/parents.js', 'js/profil.js', 'js/spiegel.js', 'js/stand.js', 'js/steine.js', 'js/sterne.js', 'js/task.js', 'js/texte.js', 'js/things.js', 'js/wildart.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('fuchshafen-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

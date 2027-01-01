@@ -1,17 +1,18 @@
 // Obstinsel: Beete (Einmaleins), gerecht teilen, Marktstand (Geld). Dazu ein Entdeckerort: Welche Reihen gehen auf?
-import { drawFox, spr } from './art.js';
+import { spr } from './art.js';
 import { sfx } from './audio.js';
-import { G, INK, PAPER, box, burst, clamp, dot, lerp, look, oval, path, poly, text } from './core.js';
-import { BEETE, MACH, save, sum, teiler } from './logic.js';
-import { Task, Zahlen, meadow, zurueck } from './task.js';
-import { petArt } from './things.js';
+import { G, INK, PAPER, box, burst, dot, neu, path, poly, text } from './core.js';
+import { BEETE, MACH, save, teiler } from './logic.js';
+import { Task, Zahlen, meadow } from './task.js';
+import { Animals, Garden, platz } from './garten.js';
+import { geld } from './stand.js';
 const AFFE = 'monkey', OBST = ['carrot', 'apple', 'pear', 'cherry'], TIERE = ['bunny', 'bear', 'mouse', 'cat', 'frog', 'chick', 'owl', 'penguin'];
 /** Eine Frucht in der Größe s (Pixel hoch), Mitte bei x,y. */
 const frucht = (c, k, x, y, s) => spr(c, k, x, y + (k === 'carrot' ? s * .14 : 0), s / (k === 'carrot' ? 66 : k === 'pear' ? 62 : 54));
 const korb = (c, x, y, s) => spr(c, 'basket', x, y, s);
 
 /* ---------- Beet: Reihen mal Pflanzen ---------- */
-export class Beet extends Zahlen {
+class BeetZahl extends Zahlen {
   constructor(done, task) { super('beet', done, MACH.beet, task); this.k = OBST[(this.q.a + this.q.b) % 4]; this.zeig = 0; }
   check(a) {
     const r = this.judge(a), { q } = this; if (r.ok) { const g = this.geo(); return this.win(g.cx, g.cy); } this.zeige();
@@ -27,29 +28,10 @@ export class Beet extends Zahlen {
   }
 }
 
+/** Beet aufziehen wie in Fuchsinseln, auf den oberen Stufen auch rechnen. */
+export function Beet(done, q = neu('beet', platz())) { return new (q.p ? BeetZahl : Garden)(done, q); }
+
 /* ---------- Gerecht teilen ---------- */
-/** Mit der Hand: Jeder Tipp auf ein Tier gibt ihm eine Frucht. */
-class TeilenHand extends Task {
-  constructor(done, task) { super('teilen', done, MACH.teilen, task); this.a = Array(this.q.k).fill(0); this.rest = this.q.n; this.obst = OBST[this.q.n % 4]; }
-  sideW() { return 0; }
-  get trayH() { return G.bottom; }
-  tools() { return []; }
-  tier(i) { const f = this.feld(), w = f.w / this.q.k; return { x: f.x + w * (i + .5), y: f.y + f.h - 8, w, s: clamp(Math.min(w / 190, f.h / 330), .4, 1) }; }
-  down(X, Y) {
-    if (this.busy) return; const f = this.feld(); if (Y < f.y + f.h * .36) return; const i = clamp(Math.floor((X - f.x) / (f.w / this.q.k)), 0, this.q.k - 1); if (X < f.x - 10) return;
-    this.a[i]++; this.rest--; sfx.count(this.a[i]); this.pop = { i, t: 1 }; if (this.rest) return; if (this.judge(this.a).ok) return this.win(f.cx, f.cy); this.zurueck();
-  }
-  /** Ungleich: Wer weniger hat, ist traurig. Was zu viel ist, wandert in den Korb zurück. */
-  async zurueck() { this.neid = true; await this.fail(); const m = Math.min(...this.a); this.rest = this.a.reduce((n, v) => n + v - m, 0); this.a = this.a.map(() => m); this.neid = false; sfx.boing(); }
-  update(dt) { if (this.pop && (this.pop.t -= dt * 4) < 0) this.pop = null; }
-  hint(solve) { const i = solve ? this.a.indexOf(Math.min(...this.a)) : Math.floor(G.T / 2) % this.q.k, t = this.tier(i); return { x: t.x, y: t.y - 60 * t.s }; }
-  draw(c) {
-    const f = this.feld(), q = this.q, max = Math.max(...this.a); meadow(c, G.H * .34); const r = this.btnR(); drawFox(c, look(G.P), this.won ? 'joy' : this.mood === 'sad' ? 'oh' : 'smile', G.left + r + 14, G.H - G.bottom - 8 - this.hop(), r / 50);
-    const n = this.rest, s = Math.min(30, (f.w - 150) / Math.max(8, q.n)); box(c, f.x, f.y, f.w, f.h * .25, 18, '#fff4dc', 4); korb(c, f.x + 44, f.y + f.h * .25 - 8, Math.min(.55, f.h * .2 / 96)); for (let i = 0; i < n; i++) frucht(c, this.obst, f.x + 100 + i * s * 1.1, f.y + f.h * .125, s);
-    for (let i = 0; i < q.k; i++) { const t = this.tier(i), sad = this.neid && this.a[i] < max, v = this.a[i], S = t.s; spr(c, `${TIERE[i]}-${this.won ? 'joy' : sad ? 'sad' : 'smile'}`, t.x, t.y - 34 * S - this.hop(i), S * .92); oval(c, t.x, t.y - 20 * S, 74 * S, 21 * S, PAPER, 3.5); const z = Math.min(34 * S, 128 * S / Math.max(3, v)); for (let j = 0; j < v; j++) frucht(c, this.obst, t.x + (j - (v - 1) / 2) * z, t.y - 28 * S - (this.pop?.i === i && j === v - 1 ? this.pop.t * 40 : 0), 32 * S); }
-    if (this.won) this.say(c, `${q.n} : ${q.k} = ${this.a[0]}`);
-  }
-}
 /** Mit Zahlen, auf einer Stufe mit Rest. */
 class TeilenZahl extends Zahlen {
   constructor(done, task) { super('teilen', done, MACH.teilen, task, task.rest ? 2 : 1, 2); this.obst = OBST[this.q.n % 4]; this.gib = null; }
@@ -62,33 +44,8 @@ class TeilenZahl extends Zahlen {
     this.rechnung(c, q.rest ? [`${q.n} : ${q.k} =`, '_', 'R', '_'] : [`${q.n} : ${q.k} =`, '_'], f.cx, f.y + 32, f.w - 30); this.tray(c);
   }
 }
-/** Ein Ort, zwei Spielweisen: erst verteilen, dann rechnen. */
-export function Teilen(done, task) { const t = new TeilenHand(done, task); return t.q.hand ? t : new TeilenZahl(done, t.q); }
-
-/* ---------- Marktstand: Geld ---------- */
-const euro = v => v % 100 ? `${Math.floor(v / 100)},${String(v % 100).padStart(2, '0')} €` : `${v / 100} €`;
-const SCHEIN = { 500: '#c9cdd0', 1000: '#f0a08a', 2000: '#8fbce8', 5000: '#f4bf72', 10000: '#a9cf8f' };
-/** Münze oder Schein, Mitte x,y, Höhe einer 2-Euro-Münze s. */
-export const geld = (c, v, x, y, s) => {
-  if (SCHEIN[v]) { box(c, x - s * .78, y - s * .44, s * 1.56, s * .88, s * .1, SCHEIN[v], Math.max(2, s * .05)); box(c, x - s * .68, y - s * .34, s * 1.36, s * .68, s * .06, 'rgba(255,255,255,.35)', 0); text(c, v / 100, x, y, s * .52); return; }
-  const r = s * (v === 200 ? .5 : v === 100 ? .46 : v === 50 ? .48 : v === 20 ? .44 : v === 10 ? .39 : .41); if (v >= 100) { dot(c, x, y, r, v === 200 ? '#d5dade' : '#f2c94c', Math.max(2, s * .05)); dot(c, x, y, r * .7, v === 200 ? '#f2c94c' : '#d5dade'); text(c, v / 100, x, y, r * 1.05); } else { dot(c, x, y, r, v > 5 ? '#f2c94c' : '#d98a5b', Math.max(2, s * .05)); text(c, v, x, y, r * (v > 9 ? .95 : 1.1)); }
-};
-export class Markt extends Task {
-  constructor(done, task) { super('markt', done, MACH.markt, task); this.a = []; this.neu = 0; this.ware = OBST[this.q.ziel / 5 % 4 | 0]; this.summe = false; }
-  tools() { return this.tiles([...this.q.teile.map(v => ({ id: 'm' + v, act: () => this.lege(v), draw: (c, w, h) => geld(c, v, 0, 0, Math.min(w / 1.7, h * .9, 64)) })), { id: 'weg', act: () => { if (this.a.length) { this.a.pop(); sfx.boing(); } else sfx.no(); }, draw: (c, w, h) => zurueck(c, Math.min(w, h) * .68) }], () => this.check()); }
-  lege(v) { if (this.a.length >= 12) return sfx.no(); this.a.push(v); this.a.sort((a, b) => b - a); this.neu = v; this.summe = false; sfx.count(this.a.length); }
-  async check() { if (this.busy) return; if (!this.a.length) return sfx.no(); this.summe = true; if (this.judge(this.a).ok) { const f = this.feld(); return this.win(f.cx, f.cy); } await this.fail(); }
-  hint(solve) { const q = this.q, d = q.ziel - sum(this.a); if (!solve) return this.tool('m' + q.teile[Math.floor(G.T / 2) % q.teile.length]); return this.tool(d < 0 ? 'weg' : d ? 'm' + q.teile.findLast(v => v <= d) : 'ok'); }
-  draw(c) {
-    const q = this.q, f = this.feld(), zurueck = q.gibt, hy = f.y + f.h * .44; meadow(c, G.H * .34); this.paar(c, AFFE);
-    for (let i = 0, n = 8; i < n; i++) { const w = f.w / n; poly(c, i % 2 ? PAPER : '#58b368', 2.5, [f.x + i * w, f.y - 20], [f.x + (i + 1) * w, f.y - 20], [f.x + (i + 1) * w, f.y + 8], [f.x + (i + .5) * w, f.y + 20], [f.x + i * w, f.y + 8]); }
-    const H = Math.min(84, f.h * .3); if (zurueck) { const y = hy - H * .35, k = Math.min(1, f.w / (H * 5.2)), h = H * k; geld(c, q.gibt, f.cx - h * 1.75, y, h * .8); text(c, '−', f.cx - h * .87, y, h * .5); this.schild(c, f.cx + h * .2, y, h * .58, euro(q.preis)); text(c, '= ?', f.cx + h * 1.75, y, h * .46); } else { korb(c, f.x + f.w * .24, hy, H / 100); for (const d of [-22, 0, 22]) frucht(c, this.ware, f.x + f.w * .24 + d * H / 84, hy - H * .62, H * .42); this.schild(c, f.x + f.w * .7, hy - H * .4, Math.min(H * .72, f.w * .1), euro(q.preis)); }
-    const y = hy + 14, h = f.y + f.h - y; box(c, f.x, y, f.w, h, 16, '#d9a066', 4); box(c, f.x + 12, y + 10, f.w - 24, h - 20, 12, '#f4e2c4', 2.5);
-    const n = this.a.length, cols = Math.max(4, Math.ceil(n / (h > 110 ? 2 : 1))), rows = Math.max(1, Math.ceil(n / cols)), frei = this.summe || (this.level === 0 && n) ? 118 : 0, w = (f.w - 40 - frei) / cols, s = Math.min(w / 1.62, (h - 28) / rows * .92, 70); this.a.forEach((v, i) => geld(c, v, f.x + 20 + w * (i % cols + .5), y + 14 + (h - 28) / rows * (Math.floor(i / cols) + .5) - this.hop(i) * .5, s));
-    if (frei) { const gut = sum(this.a) === q.ziel; text(c, euro(sum(this.a)), f.x + f.w - 68, y + h / 2, 27, this.summe ? gut ? '#2f8a4e' : '#d93a3a' : INK); } this.tray(c);
-  }
-  schild(c, x, y, s, t) { const w = t.length * s * .56 + 26; box(c, x - w / 2, y - s * .62, w, s * 1.24, 12, '#ffe27a', 4); text(c, t, x, y, s * .82); }
-}
+/** Ein Ort, zwei Spielweisen: an die Tiere verteilen wie in Fuchsinseln, auf den oberen Stufen auch rechnen. */
+export function Teilen(done, q = neu('teilen')) { return new (q.rechnen ? TeilenZahl : Animals)(done, q); }
 
 /* ---------- Entdeckerort: Welche Reihen gehen auf? ---------- */
 export class Reihen extends Task {

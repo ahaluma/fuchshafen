@@ -62,3 +62,13 @@ test('Spiegelachsen: Rechteck 2, Dreieck 3, Quadrat 4', () => assert.deepEqual(L
 test('Nichts stellt sich von selbst auf, alles wartet in der Tasche', () => { const P = L.fresh(); assert.deepEqual(L.packed(P), []); P.cargo.solved = 5; P.cubes.solved = 1; L.baue(P, [[1]], null); P.bag.loco = 1; assert.deepEqual(P.heim, {}); assert.deepEqual(L.packed(P).sort(), ['bau', 'loco', 'rutsche', 'tier-cargo', 'tier-cubes']); });
 test('Alte Spielstände: gebaute Häuser liegen in der Tasche, Aufgestelltes bleibt stehen', () => { const P = L.clean({ cubes: { solved: 2 }, homes: [[[1]], [[2]]], bag: { loco: 2 }, heim: { loco: { x: 300, y: 200 } } }); assert.deepEqual(P.heim, { loco: { x: 300, y: 200, v: 1 } }); assert.equal(L.anzahl(P, 'bau'), 2); });
 test('Versionen: das aufgestellte Haus bleibt, auch wenn neue dazukommen', () => { const P = L.fresh(); L.baue(P, [[1]], null); P.heim.bau = { x: 300, y: 200, v: 0 }; for (let i = 2; i < 15; i++) { L.baue(P, [[i]], null); assert.deepEqual(P.homes[L.version(P, 'bau')], [[1]]); } assert.equal(P.homes.length, L.BAUTEN); assert.equal(P.farben.length, L.BAUTEN); const Q = L.clean(JSON.parse(JSON.stringify(P))); assert.deepEqual(Q.heim, P.heim); P.bag.loco = 2; assert.equal(L.version(P, 'loco'), 1); });
+
+test('Schmetterling, Steine und Beet: der Prüfer nimmt Richtiges an und Falsches nicht', () => {
+  const r = rng(77); for (let l = 0; l <= 4; l++) for (let i = 0; i < 120; i++) {
+    const w = L.MACH.spiegel(l, r), b = w.blanks[0], falsch = w.cells.map((t, j) => j === b ? { c: (t.c + 1) % 4, k: t.k } : t); assert.ok(L.pruefe('spiegel', w, w.cells).ok); assert.ok(!L.pruefe('spiegel', w, falsch).ok); assert.ok(!L.pruefe('spiegel', w, w.cells.map((t, j) => j === b ? null : t)).ok); assert.ok(w.blanks.every(j => L.spiegelt(w, w.cells, j)));
+    const m = L.MACH.muster(l, r), k = m.missing[0], other = m.choices.find(v => v !== m.seq[k]); assert.ok(!L.pruefe('muster', m, m.seq.map((v, j) => j === k ? other : v)).ok);
+    const f = L.MACH.form(l, r); if (!f.list) assert.ok(!L.pruefe('form', f, []).ok);
+    const t = L.MACH.teilen(l, r); if (!t.rechnen) assert.ok(!L.pruefe('teilen', t, t.sol.map((v, j) => j ? v : v + 1)).ok); const g = L.MACH.beet(l, r, { rows: 6, cols: 12 }); if (!g.p) assert.ok(g.cols <= 12 && g.rows <= 10 && g.n === (g.count ? g.n : g.sol.a * g.sol.b));
+  }
+  const q = { n: 12, rows: 4, cols: 6, fixed: 0 }; assert.ok(L.pruefe('beet', q, { a: 2, b: 6 }).ok && L.pruefe('beet', q, { a: 3, b: 4 }).ok && !L.pruefe('beet', q, { a: 3, b: 3 }).ok);
+});
