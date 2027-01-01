@@ -93,3 +93,43 @@ export const ACHSEN = [{ p: [[-.9, -.6], [.9, -.6], [.9, .6], [-.9, .6]], w: [0,
 export const achse = (p, grad) => { const a = grad * Math.PI / 90, c = Math.cos(a), s = Math.sin(a); return p.every(([x, y]) => p.some(([u, v]) => Math.hypot(u - (x * c + y * s), v - (x * s - y * c)) < .01)); };
 
 export const NEU = Object.keys(MACH);
+
+/* ---------- Waldinsel: erste Mengen und Sortieren, aus Igels Heimweg und slides&ice ---------- */
+/** Drei Antworten zur Auswahl, die richtige ist dabei. */
+const wahl = (n, r, near = [n - 1, n + 1, n - 2, n + 2], k = 3) => [...mische([...new Set(near)].filter(v => v > 0 && v !== n), r).slice(0, k - 1), n].sort((a, b) => a - b);
+/** Gehört das Ding in diesen Korb? Ein Korb verlangt nur die Merkmale, die auf seinem Schild stehen. */
+export const imKorb = (korb, d) => Object.keys(korb).every(m => korb[m] === d[m]);
+/** Sortieren. Merkmale: k Art oder Form, f Farbe, g Größe. Antwort: je Ding die Nummer des Korbs. */
+art('sortier', (l, r) => {
+  const OBST = ['apple', 'pear', 'melon', 'carrot'], FORMEN = ['kreis', 'dreieck', 'quadrat', 'fuenfeck'], forms = mische(FORMEN, r).slice(0, 3), cols = mische([0, 1, 2, 3], r).slice(0, 3), n = [4, 5, 6, 6, 8][l];
+  const korb = l === 0 ? mische(OBST, r).slice(0, 2).map(k => ({ k })) : l === 1 ? cols.map(f => ({ f })) : l === 2 ? forms.map(k => ({ k })) : l === 3 ? [0, 1, 2].map(g => ({ g })) : [0, 1].flatMap(i => [0, 1].map(j => ({ k: forms[i], f: cols[j] })));
+  const sol = mische([...korb.keys(), ...Array.from({ length: n - korb.length }, () => int(r, 0, korb.length - 1))], r); return { n, korb, items: sol.map(i => ({ k: pickOf(r, forms), f: pickOf(r, cols), g: 2, ...(l === 3 ? { k: 'apple' } : {}), ...korb[i] })), sol };
+}, (q, a) => ja(a.length === q.items.length && a.every((i, j) => q.korb[i] && imKorb(q.korb[i], q.items[j]))));
+/** Glühwürmchen auf einen Blick. g: Gruppen, zeig: wie die Antworten aussehen. */
+art('blick', (l, r) => { const g = [[int(r, 1, 3)], [int(r, 2, 5)], [int(r, 4, 6)], [5, int(r, 1, 4)], [10, int(r, 1, 9)]][l], n = sum(g); return { g, lage: l < 2 ? mische([0, 1, 2, 3, 4, 5, 6, 7, 8], r).slice(0, n) : null, zeig: l < 2 ? 'punkte' : 'zahl', wahl: wahl(n, r), sol: n }; }, (q, n) => ok(n - sum(q.g)));
+/** Vögel kommen und fliegen weg. d: Änderungen der Reihe nach. laub: Die Blätter verdecken, wie viele dann da sitzen. */
+art('vogel', (l, r) => {
+  for (;;) { const s = [int(r, 1, 3), int(r, 2, 6), int(r, 2, 7), int(r, 2, 6), int(r, 4, 9)][l], pm = (a, b) => int(r, a, b) * (r() < .5 ? -1 : 1), d = l === 0 ? [1] : l === 1 ? [pm(1, 1)] : l === 2 ? [pm(1, 3)] : l === 3 ? [s] : [pm(1, 4), pm(1, 4)], sol = s + sum(d); if (sol < 1 || s + d[0] < 1 || s + d[0] > 15 || sol > (l === 2 ? 9 : 15)) continue; return { start: s, d, laub: l > 1, wahl: wahl(sol, r, [sol - 1, sol + 1, sol + 2, s]), sol }; }
+}, (q, n) => ok(n - q.start - sum(q.d)));
+/** Der Specht klopft. Zählen mit den Ohren, zuletzt zwei Gruppen zusammen. */
+art('specht', (l, r) => { const g = [[int(r, 1, 3)], [int(r, 2, 5)], [int(r, 4, 7)], [int(r, 6, 10)], [int(r, 3, 6), int(r, 2, 5)]][l], n = sum(g); return { g, zeig: l < 2 ? 'punkte' : 'zahl', wahl: wahl(n, r), sol: n }; }, (q, n) => ok(n - sum(q.g)));
+/** Wippe: Welche Seite ist schwerer? weit: Diese Seite liegt weiter auseinander. vor: So viele waren es vorher auf beiden Seiten. */
+art('wippe', (l, r) => {
+  const sol = l === 0 ? pickOf(r, ['l', 'r']) : pickOf(r, ['l', 'g', 'r']), s = { l: 1, g: 0, r: -1 }[sol], weit = pickOf(r, ['l', 'r']); if (l === 3) { const n = int(r, 4, 7); return { a: [n + (s > 0 ? 1 : 0)], b: [n + (s < 0 ? 1 : 0)], vor: n, weit, wahl: ['l', 'g', 'r'], sol }; }
+  const b = [int(r, 1, 3), int(r, 2, 5), int(r, 4, 8), 0, int(r, 5, 9)][l], m = l === 0 ? 2 : l === 4 ? int(r, 1, 2) : 1, hi = b + m, [x, y] = s > 0 ? [hi, b] : s < 0 ? [b, hi] : [b, b]; if (l < 4) return { a: [x], b: [y], weit, wahl: ['l', 'g', 'r'], sol }; const t = int(r, 1, x - 1); return { a: [t, x - t], b: [y], zahl: true, wahl: ['l', 'g', 'r'], sol };
+}, (q, a) => ja(a === ['r', 'g', 'l'][Math.sign(sum(q.a) - sum(q.b)) + 1]));
+/** Maschine der Eisinsel: eins mehr, eins weniger. Bei rueck ist gefragt, was hineinging. Antwort: die fehlende Zahl. */
+art('maschine', (l, r) => { for (;;) { const m = l === 0 ? [1] : l === 1 ? [pickOf(r, [1, -1])] : l === 4 ? [pickOf(r, [2, 3, 5]), pickOf(r, [-1, -2, -3])] : [pickOf(r, [2, -2, 3, -3])], n = int(r, 1, [4, 7, 9, 10, 12][l]), e = n + sum(m); if (e < 1 || n + m[0] < 1) continue; const rueck = l === 3, sol = rueck ? n : e; return { rein: rueck ? null : n, raus: rueck ? e : null, m: l === 4 ? mische(m, r) : m, wahl: wahl(sol, r, [sol - 1, sol + 1, sol + 2, rueck ? e : n]), sol }; } }, (q, a) => ok(q.rein === null ? a + sum(q.m) - q.raus : a - q.rein - sum(q.m)));
+
+/* ---------- Strandinsel: Lage, Größe, Reihe und Glück ---------- */
+/** Nach Plan legen. folge: Dinge in der Reihenfolge, in der sie kommen. Antwort: je Ding sein Feld. */
+art('plan', (l, r) => { const [w, h, n] = [[3, 1, 2], [2, 2, 3], [3, 2, 4], [3, 3, 5], [3, 3, 5]][l], sol = mische(Array.from({ length: w * h }, (_, i) => i), r).slice(0, n), ding = l < 3 ? mische([0, 1, 2, 3], r).slice(0, n) : Array.from({ length: n }, () => int(r, 0, 3)), plan = Array(w * h).fill(null); sol.forEach((p, i) => { plan[p] = ding[i]; }); return { w, h, plan, folge: ding, merk: l === 4, sol }; }, (q, a) => ja(a.length === q.folge.length && new Set(a).size === a.length && a.every((p, i) => q.plan[p] === q.folge[i])));
+/** Treppe: v sind die Stufen durcheinander, ab heißt von groß nach klein, zahl heißt, dass nur Zahlen zu sehen sind. */
+art('treppe', (l, r) => { const n = [3, 4, 5, 5, 6][l], ab = l > 1 && r() < .5, alle = l === 4 ? Array.from({ length: 19 }, (_, i) => i + 2) : l === 0 ? [2, 5, 8] : l === 1 ? [1, 3, 5, 7, 9] : Array.from({ length: l === 2 ? 7 : 10 }, (_, i) => i + (l === 2 ? 2 : 3)), sol = mische(alle, r).slice(0, n).sort((a, b) => ab ? b - a : a - b); let v; do v = mische(sol, r); while (v.join() === sol.join()); return { v, ab, zahl: l === 4, sol }; }, (q, a) => ja(a.length === q.v.length && a.every((x, i) => q.v.includes(x) && (!i || (q.ab ? x < a[i - 1] : x > a[i - 1])))));
+/** Der Erste, Zweite, Dritte. Gezählt wird von der Fahne aus, vorn ist links oder rechts. Antwort: Platz von links, ab 0. */
+art('platz', (l, r) => { const n = [3, 5, 6, 8, 10][l], p = int(r, l > 2 ? 4 : 1, l > 3 ? 9 : n), vorn = l > 1 ? pickOf(r, ['l', 'r']) : 'l'; return { n, p, vorn, karte: l < 2, sol: vorn === 'l' ? p - 1 : n - p }; }, (q, i) => ok((q.vorn === 'l' ? i + 1 : q.n - i) - q.p));
+/** Glück: [goldene, andere] je Kiste. Gesucht ist eine Kiste mit der besten Chance. */
+art('glueck', (l, r) => {
+  const c = ([g, a]) => g / (g + a); for (;;) { let k; if (l === 0) { const n = int(r, 2, 4); k = [[n, 0], [0, n]]; } else if (l === 1) { const n = int(r, 4, 5); k = [[n - 1, 1], [1, n - 1]]; } else if (l === 2) k = mische([1, 2, 3, 4, 5], r).slice(0, 3).map(g => [g, 6 - g]); else if (l === 3) { const g = int(r, 1, 3), a = int(r, 1, 2); k = [[g, a], [g, a + int(r, 2, 4)]]; } else { const g = int(r, 1, 3); k = [[g, 1], [g + int(r, 1, 2), int(r, 3, 5)]]; }
+    k = mische(k, r); const s = [...k].sort((a, b) => c(b) - c(a)); if (c(s[0]) - c(s[1]) < .12) continue; return { k, sol: k.indexOf(s[0]) }; }
+}, (q, i) => ja(q.k[i] && q.k.every(([g, a]) => q.k[i][0] * (g + a) >= g * (q.k[i][0] + q.k[i][1]))));

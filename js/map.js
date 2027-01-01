@@ -7,11 +7,14 @@ import { EVERY, GIFTS, IDS, ISLES, RARE, allGifts, boatOf, boatsWaiting, houseWa
 import { falter } from './spiegel.js';
 import { ORTE_OBST } from './obst.js';
 import { laden } from './eis.js';
+import { kartenbild as strand } from './strand.js';
+import { kartenbild as wald } from './wald.js';
 import { drawBoat } from './sterne.js';
 import { t } from './texte.js';
 import { crane, cubesArt, gift, petArt, shadow } from './things.js';
 /** Kleines Bild der Insel, Mitte bei 0,0, etwa 300 breit. */
 const ART = {
+  wald, strand,
   igel(c) { spr(c, 'tree', -104, 22, .8); oval(c, 6, 44, 62, 16, '#3fb4c9'); box(c, -56, 32, 62, 15, 5, '#ff6b5e'); box(c, 6, 32, 62, 15, 5, '#7ed957'); petArt(c, 'igel', 'smile', 0, 14, .8); spr(c, 'bunny-smile', 100, 42, .6); },
   eis(c) { spr(c, 'snowpine', -112, 20, .7); laden(c, -14, 34, .95); spr(c, 'seal-smile', 82, 48, .6); },
   obst(c) { spr(c, 'tree', -112, 20, .75); c.save(); c.translate(-8, 42); c.scale(.85, .85); ORTE_OBST.markt.art(c); c.restore(); spr(c, 'monkey-smile', 96, 50, .62); },
@@ -21,7 +24,7 @@ const ART = {
 };
 /** Die Heimatinsel zeigt das Haus, das dort gerade steht. */
 const heim = c => { const k = 'house' + hutOf(G.P), h = sizeOf(k)?.h || 160, s = Math.min(.95, 165 / h); spr(c, 'tree', -112, 22, .7); spr(c, 'pine', 112, 20, .62); spr(c, k, 0, 40, s); spr(c, 'fl0', -74, 52, .7); spr(c, 'fl1', 84, 48, .7); };
-const LAND = { heim: '#86d17a', eis: '#f2fafe', igel: '#b9df86', cargo: '#ecd3a0', cubes: '#a4db7d', obst: '#c9e08a', spiegel: '#dccdf2' };
+const LAND = { wald: '#93c97a', strand: '#f2dca6', heim: '#86d17a', eis: '#f2fafe', igel: '#b9df86', cargo: '#ecd3a0', cubes: '#a4db7d', obst: '#c9e08a', spiegel: '#dccdf2' };
 export class Title extends Scene {
   constructor(nav) { super(); this.nav = nav; }
   card() { const h = Math.min(G.H * .5, 340), w = Math.min(h * .95, G.W * .72); return { x: G.W / 2, y: G.H * (G.W > G.H ? .66 : .64), w, h }; }

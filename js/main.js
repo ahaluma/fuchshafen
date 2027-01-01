@@ -7,6 +7,9 @@ import { G, drawParts, drawWipe, go, look } from './core.js';
 import { Becher, Eis, Weg, Zahl } from './eis.js';
 import { Spiegel } from './falter.js';
 import { Beet, Reihen, Teilen } from './obst.js';
+import { Rutsche, Spielhaus } from './spielhaus.js';
+import { Glueck, Plan, Platz, Treppe } from './strand.js';
+import { Blick, Maschine, Sortier, Specht, Vogel, Wippe } from './wald.js';
 import { Achsen, Form } from './spiegel.js';
 import { Markt } from './stand.js';
 import { Muster } from './steine.js';
@@ -23,7 +26,7 @@ import { setLang } from './texte.js';
 import { Harbor, Houses, Sky } from './sterne.js';
 import { loadGift } from './things.js';
 /** Neue Insel: hier eintragen, dazu ISLES in logic.js, LOOK in isle.js und ART in map.js. */
-const WORK = { cargo: Cargo, cubes: Cubes, bach: Bach, hase: Hase, floss: Floss, bruecken: Bruecken, hebel: Hebel, weg: Weg, zahl: Zahl, eis: Eis, becher: Becher, beet: Beet, teilen: Teilen, markt: Markt, reihen: Reihen, spiegel: Spiegel, muster: Muster, form: Form, achsen: Achsen };
+const WORK = { cargo: Cargo, cubes: Cubes, bach: Bach, hase: Hase, floss: Floss, bruecken: Bruecken, hebel: Hebel, weg: Weg, zahl: Zahl, eis: Eis, becher: Becher, beet: Beet, teilen: Teilen, markt: Markt, reihen: Reihen, spiegel: Spiegel, muster: Muster, form: Form, achsen: Achsen, sortier: Sortier, blick: Blick, vogel: Vogel, specht: Specht, wippe: Wippe, plan: Plan, treppe: Treppe, platz: Platz, glueck: Glueck, maschine: Maschine, haus: Spielhaus, rutsch: Rutsche };
 /** Geschenk eines Entdeckerorts, das gefunden, aber noch nicht in der Tasche ist. */
 const FIND = { bruecken: 'bach', hebel: 'hebel', becher: 'sorten', reihen: 'beete', achsen: 'achsen' }, open = k => { const f = FIND[k], g = f && IDS.map(i => ISLES[i].gold?.[f]).find(Boolean); return f && G.P.found[f].done && !G.P.bag[g] ? g : null; };
 const nav = {

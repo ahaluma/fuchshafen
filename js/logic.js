@@ -14,13 +14,15 @@ export function learn(s, misses, shown, max) {
   return s;
 }
 /** Die letzten vier Aufgaben kommen nicht gleich wieder. */
-export function unlike(s, make) { let t, k; for (let i = 0; i < 30; i++) { t = make(); k = JSON.stringify([t.goal, t.a, t.h, t.n, t.left, t.start, t.k, t.ziel, t.seq, t.cells, t.price, t.form, t.hole, t.list?.map(f => f.k)]); if (!s.recent.includes(k)) break; } s.recent = [...s.recent, k].slice(-4); return t; }
+export function unlike(s, make) { let t, k; for (let i = 0; i < 30; i++) { t = make(); k = JSON.stringify([t.goal, t.a, t.h, t.n, t.left, t.start, t.k, t.ziel, t.seq, t.cells, t.price, t.form, t.hole, t.list?.map(f => f.k), t.b, t.g, t.d, t.m, t.v, t.p, t.sol]); if (!s.recent.includes(k)) break; } s.recent = [...s.recent, k].slice(-4); return t; }
 
 /* ---------- Inseln und ihre Geschenke ---------- */
 /** Jede Insel ist ein eigenes Spiel mit eigenen Geschenken. Das letzte ist golden, `set` ergibt zusammen etwas Großes. */
 export const ISLES = {
   igel: { skills: ['bach', 'hase', 'floss'], gifts: ['mushroom', 'birdhouse', 'sunflower', 'well', 'treehouse'], set: ['mushroom', 'birdhouse', 'sunflower'], gold: { bach: 'rainbow', hebel: 'swing' } },
-  eis: { skills: ['weg', 'zahl', 'eis'], gifts: ['sled', 'snowman', 'campfire', 'tent', 'igloo'], set: ['sled', 'snowman', 'campfire'], gold: { sorten: 'gumball' } },
+  wald: { skills: ['sortier', 'blick', 'vogel', 'specht', 'wippe'], gifts: ['flag', 'teddy', 'lamp', 'crystal', 'ufo'], set: ['flag', 'teddy', 'lamp'] },
+  strand: { skills: ['plan', 'treppe', 'platz', 'glueck'], gifts: ['ball', 'pearl', 'satellite', 'volcano', 'rocket'], set: ['ball', 'pearl', 'satellite'] },
+  eis: { skills: ['weg', 'zahl', 'eis', 'maschine'], gifts: ['sled', 'snowman', 'campfire', 'tent', 'igloo'], set: ['sled', 'snowman', 'campfire'], gold: { sorten: 'gumball' } },
   cargo: { skills: ['cargo'], gifts: ['loco', 'wagon', 'station', 'lantern', 'lighthouse'], set: ['loco', 'wagon', 'station'] },
   cubes: { skills: ['cubes'], gifts: ['windmill', 'fountain', 'balloon', 'mailbox', 'carousel'], set: ['windmill', 'balloon', 'carousel'] },
   obst: { skills: ['beet', 'teilen', 'markt'], gifts: ['basket', 'pumpkin', 'hive', 'hammock', 'trampoline'], set: ['basket', 'pumpkin', 'hive'], gold: { beete: 'cake' } },
@@ -84,7 +86,7 @@ export function nextReward(P) { const n = stars(P); return [...BOATS.map(b => ({
 /** Die Insel ist ein großes, rundliches Feld um 0,0. HAUS ist der Fußpunkt des Hauses, FEST sind Stellen, an denen nichts stehen darf: x, y, Abstand. */
 export const LAND = { a: 950, b: 430 }, HAUS = { x: 0, y: -60 }, TUER = { x: 0, y: 40 }, STEG = { x: 900, y: 80 }, SCHUPPEN = { x: 730, y: -60 };
 /** Tierfreund jeder Insel. */
-export const FREUNDE = { igel: 'igel', cargo: 'penguin', cubes: 'bear', eis: 'seal', obst: 'monkey', spiegel: 'turtle' };
+export const FREUNDE = { igel: 'igel', wald: 'owl', strand: 'parrot', cargo: 'penguin', cubes: 'bear', eis: 'seal', obst: 'monkey', spiegel: 'turtle' };
 export const BAEUME = [['palm', 740, 285], ['pine', -760, -190], ['pine', -690, -240], ['tree', -850, -40], ['tree', 480, -270], ['palm', 640, -240], ['tree', -780, 190], ['tree', 400, 350], ['pine', -420, 360]];
 /** Rutsche und Dorf: Die letzten vier Häuser der Bauinsel stehen zu Hause. */
 /** Alles, was das Kind zu Hause aufstellen kann. Nichts davon stellt sich selbst hin. bau: das Haus von der Bauinsel, tier-…: Freunde, die nach der ersten Aufgabe ihrer Insel mitkommen. */
@@ -117,7 +119,7 @@ export const packed = P => DINGE.filter(k => anzahl(P, k) && !P.heim[k]);
 /* ---------- Spielstand ---------- */
 const KEY = 'fuchshafen.v1', OLD = 'fuchshafen.probe.v2';
 /** Es gibt genau ein Kind. profile sind Name, Alter und Klasse, hist der Spielverlauf, due die fälligen Wiederholungen. */
-export const fresh = (scarf = 0) => ({ profile: null, hist: [], due: {}, played: false, scarf, ...Object.fromEntries(SKILLS.map(k => [k, newSkill()])), got: Object.fromEntries(IDS.map(k => [k, 0])), found: { bach: { n: 2, list: [], done: false }, hebel: { i: 0, done: false }, sorten: { n: 3, list: [], done: false }, beete: { i: 0, list: [], done: false }, achsen: { i: 0, list: [], done: false } }, bag: {}, homes: [], farben: [], first: {}, heim: {}, pos: null, house: 0, hut: null, boats: 1, boat: 0 });
+export const fresh = (scarf = 0) => ({ profile: null, hist: [], due: {}, played: false, scarf, ...Object.fromEntries(SKILLS.map(k => [k, newSkill()])), got: Object.fromEntries(IDS.map(k => [k, 0])), found: { bach: { n: 2, list: [], done: false }, hebel: { i: 0, done: false }, sorten: { n: 3, list: [], done: false }, beete: { i: 0, list: [], done: false }, achsen: { i: 0, list: [], done: false } }, bag: {}, homes: [], farben: [], first: {}, haus: { memory: .5 }, heim: {}, pos: null, house: 0, hut: null, boats: 1, boat: 0 });
 export const store = { sound: true, lang: 'de', P: fresh() };
 const skill = (s, max) => { const n = newSkill(); if (!s) return n; for (const k of ['l', 'streak', 'solved']) n[k] = Number.isInteger(s[k]) && s[k] >= 0 ? s[k] : 0; n.l = Math.min(n.l, max); n.fell = !!s.fell; n.recent = Array.isArray(s.recent) ? s.recent.slice(-4) : []; return n; };
 /** Entdeckungen. Kaputte Werte beginnen von vorne. */
@@ -130,7 +132,7 @@ export function clean(raw, i = 0) {
   const p = raw.profile && typeof raw.profile.name === 'string' && num(raw.profile, 'age', 'klasse') ? { name: raw.profile.name.slice(0, 20), age: raw.profile.age, klasse: raw.profile.klasse } : null;
   const whole = (v, a, b) => Number.isInteger(v) ? Math.max(a, Math.min(b, v)) : a, boats = whole(raw.boats, 1, BOATS.length), house = whole(raw.house, 0, HOUSES.length - 1), heim = {};
   const home = { heim, boats, house, boat: whole(raw.boat, 0, boats - 1), hut: Number.isInteger(raw.hut) && raw.hut >= 0 && raw.hut < house ? raw.hut : null, pos: num(raw.pos, 'x', 'y') && inside(raw.pos.x, raw.pos.y) ? { x: raw.pos.x, y: raw.pos.y } : null };
-  const P = { ...f, ...home, profile: p, hist, due, played: !!raw.played, ...Object.fromEntries(SKILLS.map(k => [k, skill(raw[k], 4)])), found: found(raw.found), got: Object.fromEntries(IDS.map(k => [k, Number.isInteger(raw.got?.[k]) && raw.got[k] >= 0 ? raw.got[k] : 0])), bag, homes, farben, first: raw.first && typeof raw.first === 'object' ? raw.first : {} };
+  const P = { ...f, ...home, profile: p, hist, due, played: !!raw.played, ...Object.fromEntries(SKILLS.map(k => [k, skill(raw[k], 4)])), found: found(raw.found), got: Object.fromEntries(IDS.map(k => [k, Number.isInteger(raw.got?.[k]) && raw.got[k] >= 0 ? raw.got[k] : 0])), bag, homes, farben, first: raw.first && typeof raw.first === 'object' ? raw.first : {}, haus: { memory: Math.min(.9, Math.max(.05, Number(raw.haus?.memory) || .5)) } };
   for (const k of DINGE) { const q = raw.heim?.[k], n = anzahl(P, k); if (n && num(q, 'x', 'y') && inside(q.x, q.y)) P.heim[k] = { x: q.x, y: q.y, v: whole(q.v ?? n - 1, 0, n - 1) }; } return P;
 }
 /** Das erste Probestück hatte drei Plätze. Der am weitesten gespielte wird übernommen, die alten Daten bleiben liegen. */

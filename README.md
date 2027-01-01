@@ -5,8 +5,10 @@ Mathe-Spielinseln für Kinder von 4 bis 10 Jahren. Jede Insel ist fast ein eigen
 | Insel | Worum es geht |
 | --- | --- |
 | Heimatinsel | Zuhause des Fuchses, ohne Aufgaben: Haus, Boote, Sterne, Freunde und Platz für alle Geschenke |
-| Igelinsel | Bach überbrücken (Zerlegen), Kaninchen füttern (Zählen), Floß (gleich viele), zwei Entdeckerorte für Größere |
-| Eisinsel | Weg zum Eisladen (Lage, Planen), Eisschollen (Zahlenfolgen), Eisbecher (Reihenfolge, Teil und Ganzes), ein Entdeckerort: alle Becher mit zwei Kugeln |
+| Igelinsel | Bach überbrücken (Zerlegen), Kaninchen füttern (Zählen), Floß (gleich viele), zwei Entdeckerorte für Größere, dazu das Spielhaus: Memory mit dem Igel, Finde das Paar und Seifenblasen |
+| Waldinsel | Ab 4: Sortieren, Glühwürmchen (Mengen auf einen Blick), Vogelbaum (dazu, weg, verdoppeln), Specht (mit den Ohren zählen), Wippe (mehr, weniger, Menge bleibt gleich) |
+| Strandinsel | Ab 4: nach Plan legen (Lage), Treppe (nach Größe ordnen), der Erste bis Zehnte, Glückskisten (beste Chance) |
+| Eisinsel | Weg zum Eisladen (Lage, Planen), Eisschollen (Zahlenfolgen), Eisbecher (Reihenfolge, Teil und Ganzes), Maschine (eins mehr, eins weniger, rückwärts denken), ein Entdeckerort: alle Becher mit zwei Kugeln, dazu die Rutsche |
 | Kisteninsel | Schiffe mit dem Kran beladen: Zehner und Einer, Ergänzen |
 | Bauinsel | Würfelhäuser nach Bild oder Zahlenplan: räumliches Denken. Farben zur Auswahl gibt es nur, wenn das Bild verschiedene zeigt, und dann zählen sie auch. Der Hammer nimmt den obersten Block weg |
 | Obstinsel | Beete (Einmaleins), gerecht teilen, Marktstand (Geld), ein Entdeckerort: Welche Reihen gehen auf? |
@@ -41,9 +43,39 @@ Jede Aufgabe wird rückwärts gebaut: zuerst die Lösung (`sol`), daraus die Auf
 
 Aufgaben, die es in Fuchsinseln gibt, sehen hier genauso aus und werden genauso bedient: Der Fuchs steht in der Landschaft, unten liegen die Teile, jedes Teil lässt sich antippen oder ziehen, und jeder Zug wird gleich geprüft. Grundlage ist `Fuchs` in `js/fuchs.js`, Vorbilder sind `js/falter.js`, `js/steine.js`, `js/garten.js` und `js/stand.js`. Die Erzeuger liegen in `js/aufgaben-fuchs.js`.
 
+## Spiele für Vorschulkinder
+
+Grundlage sind Igels Heimweg (25 Fähigkeiten) und slides&ice. Hier steht, wo jede Fähigkeit in Fuchshafen geübt wird.
+
+| Fähigkeit | In Igels Heimweg | In slides&ice | In Fuchshafen |
+| --- | --- | --- | --- |
+| Sortieren | Obstwiese | Sortier-Automat | Waldinsel: Sortieren |
+| Auf einen Blick, gleiche Anzahl anders gezeigt | Höhle, Obstwiese | Blitzfenster | Waldinsel: Glühwürmchen |
+| Jedem genau eins, Zählen, Ziffern, Ergänzen | Kaninchen, Bienen | Automatische Tür, Stecker-Automat | Igelinsel: Kaninchen |
+| Zählen mit den Ohren | – | Klopf-Automat | Waldinsel: Specht |
+| Eins mehr, Wegnehmen, Verdoppeln | Vogelbaum, Falterwiese | Fragetor, Leiterbrücke | Waldinsel: Vogelbaum, Eisinsel: Maschine |
+| Mengen vergleichen | Floß | Wippenbrücke, Behälter-Automat | Igelinsel: Floß, Waldinsel: Wippe |
+| Menge bleibt gleich | – | Fragetor | Waldinsel: Wippe, Stufe 4 |
+| Längen, Zerlegen, Freunde der Fünf und der Zehn | Bach, Bienen | Brettbrücke, Trichter, Eier-Automat | Igelinsel: Bach |
+| Gerecht teilen | Eichhörnchen | Fragetor | Obstinsel: Teilen |
+| Zahlen der Reihe nach, rückwärts | Bergbach | Plankenbrücke, Aufzug-Automat | Eisinsel: Eisschollen |
+| Nach Größe ordnen | Treppe | Treppenbrücke | Strandinsel: Treppe |
+| Der Erste, Zweite, Dritte | Ententeich | Paket-Zug | Strandinsel: der Erste bis Zehnte |
+| Links, rechts, nach Plan | Strand | Bauplanbrücke | Strandinsel: Plan, Eisinsel: Weg |
+| Formen, Muster, Spiegeln | Erdhaus, Seerosenteich, Falterwiese | Stein-, Planken-, Schmetterlingsbrücke | Spiegelinsel |
+| Zufall | – | Kugelbrücke | Strandinsel: Glückskisten |
+| Memory, Finde das Paar, Seifenblasen | Igels Haus | Spielhaus | Igelinsel: Spielhaus |
+| Rutschen | – | nach jedem Hindernis | Eisinsel: Rutsche |
+
+Noch nicht dabei: den Fehler in einem Muster finden, Dinge verwandeln (Farbe und Form), die Uhr, Gewicht und Inhalt aus slides&ice. Uhr, Gewicht und Inhalt kommen mit der Bahninsel und der Wasserinsel.
+
+Spielhaus und Rutsche (`js/spielhaus.js`) sind Spielen ohne Aufgabe: keine Sterne, kein Lernstand, kein Verlieren. Der Igel passt sich beim Memory an das Kind an (`P.haus.memory`).
+
+Aufgaben mit drei Antworten zur Auswahl bauen auf `Wahl` in `js/wald.js` auf. Was nicht stimmt, wird blass.
+
 ## Regeln für neue Inseln
 
-Eine Insel braucht: einen Eintrag in `ISLES` und `FREUNDE` (`js/logic.js`), Aufgaben in `js/aufgaben-inseln.js`, eine Datei mit den Spielen auf Grundlage von `js/task.js` (Vorbilder `js/eis.js` und `js/obst.js`, Zahleneingabe über `Zahlen`), Plätze in `js/isle.js`, ein Bild auf der Seekarte (`js/map.js`), Startstufen in `js/lernen.js`, Texte und die Dateiliste in `sw.js`.
+Eine Insel braucht: einen Eintrag in `ISLES` und `FREUNDE` (`js/logic.js`), Aufgaben in `js/aufgaben-inseln.js`, eine Datei mit den Spielen auf Grundlage von `js/task.js` (Vorbilder `js/strand.js`, `js/eis.js` und `js/obst.js`, Zahleneingabe über `Zahlen`), Plätze in `js/isle.js`, ein Bild auf der Seekarte (`js/map.js`), Startstufen in `js/lernen.js`, Texte und die Dateiliste in `sw.js`.
 
 - Im Spiel stehen keine Wörter, nur Ziffern und Zeichen. Text gibt es nur im Profil, auf der Elternseite (1,5 Sekunden drücken) und beim Hinweis zum Drehen.
 - Keine Uhr, kein Verlieren, keine Käufe. Fehler zeigt die Spielwelt selbst.
@@ -64,6 +96,6 @@ Später geht es über Cloudflare, wie in `ADD-A-GAME.txt` im Repo `website` besc
 ## Tests
 
 - `npm test`: Logik
-- `node test/spielen-hafen.cjs 667 325`, `node test/spielen-igel.cjs 390 664`, `node test/spielen-eis.cjs 667 325`, `node test/spielen-obst.cjs 667 325`, `node test/spielen-spiegel.cjs 667 325` und `node test/spielen-heimat.cjs 667 325`: im Browser durchspielen (braucht Playwright), Bilder landen in `bilder/`
+- `node test/spielen-hafen.cjs 667 325`, `node test/spielen-igel.cjs 390 664`, `node test/spielen-eis.cjs 667 325`, `node test/spielen-vorschule.cjs 667 325`, `node test/spielen-obst.cjs 667 325`, `node test/spielen-spiegel.cjs 667 325` und `node test/spielen-heimat.cjs 667 325`: im Browser durchspielen (braucht Playwright), Bilder landen in `bilder/`
 
 Figuren, Töne und Zeichenstil stammen aus Fuchsinseln.
