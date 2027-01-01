@@ -1,6 +1,7 @@
 // Reine Logik: Stufen, Geschenke und Speicher. Die Aufgaben stehen in aufgaben.js. Kennt weder Bild noch Ton.
 import { torque, ways } from './aufgaben.js';
 export * from './aufgaben.js';
+export * from './aufgaben-inseln.js';
 
 /* ---------- Stufen ---------- */
 export const newSkill = () => ({ l: 0, streak: 0, solved: 0, fell: false, recent: [] });
