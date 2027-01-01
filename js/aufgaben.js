@@ -4,7 +4,8 @@
 export const int = (r, a, b) => a + Math.floor(r() * (b - a + 1));
 export const split = n => [Math.floor(n / 10), n % 10];
 export const sum = a => a.reduce((x, y) => x + y, 0);
-const pickOf = (r, a) => a[int(r, 0, a.length - 1)], ones = n => Array(n).fill(1), asc = a => [...new Set(a)].sort((x, y) => x - y);
+export const pickOf = (r, a) => a[int(r, 0, a.length - 1)];
+const ones = n => Array(n).fill(1), asc = a => [...new Set(a)].sort((x, y) => x - y);
 /** Lässt sich die Länge n aus diesen Stücken legen? Stücke dürfen mehrmals vorkommen. */
 export const canFill = (n, sizes) => n === 0 || (n > 0 && sizes.some(v => canFill(n - v, sizes)));
 /** Alle geordneten Zerlegungen von n in Stücke aus sizes. */
@@ -33,7 +34,7 @@ export const PRUEFER = {
 };
 export const pruefe = (kind, q, antwort) => PRUEFER[kind](q, antwort);
 /** Letzte Sicherung: Eine Aufgabe geht erst an das Kind, wenn der Prüfer ihre eigene Lösung annimmt. */
-function gebaut(kind, build) { for (let i = 0; i < 20; i++) { const q = build(); if (pruefe(kind, q, q.sol).ok) return q; } throw new Error(`Aufgabe ohne Lösung: ${kind}`); }
+export function gebaut(kind, build) { for (let i = 0; i < 20; i++) { const q = build(); if (pruefe(kind, q, q.sol).ok) return q; } throw new Error(`Aufgabe ohne Lösung: ${kind}`); }
 
 /* ---------- Kistenlager ---------- */
 export const CARGO_MAX = 4, CUBE_MAX = 4; // Stufen beginnen im Code bei 0

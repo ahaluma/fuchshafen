@@ -3,30 +3,32 @@ import { drawFox, spr } from './art.js';
 import { sfx } from './audio.js';
 import { G, INK, PAPER, Scene, bubble, clamp, crate, dot, go, lerp, look, oval, pallet, path, poly, box, sky, waves } from './core.js';
 import { suggest } from './lernen.js';
+import { ORTE } from './eis.js';
 import { ISLES, solved, waiting } from './logic.js';
 import { crane, cubesArt, petArt, ship } from './things.js';
-const WORLD = { igel: 1120, cargo: 900, cubes: 900 }, WORK = 330, DOCK = 700;
+const WORLD = { igel: 1120, eis: 1250, cargo: 900, cubes: 900 }, WORK = 330, DOCKS = { igel: 700, eis: 760, cargo: 700, cubes: 700 };
 /** Arbeitsplätze. find sind Entdeckerorte mit goldenem Schild. */
-const SITES = { cargo: [{ k: 'cargo', x: WORK, y: .3 }], cubes: [{ k: 'cubes', x: WORK, y: .3 }], igel: [{ k: 'bach', x: 210, y: .3 }, { k: 'hase', x: 540, y: .3 }, { k: 'floss', x: 860, y: .3 }, { k: 'bruecken', x: 390, y: .8, find: 'bach' }, { k: 'hebel', x: 1010, y: .8, find: 'hebel' }] };
+const SITES = { eis: [{ k: 'weg', x: 210, y: .3 }, { k: 'zahl', x: 610, y: .3 }, { k: 'eis', x: 900, y: .3 }, { k: 'becher', x: 1110, y: .8, find: 'sorten' }], cargo: [{ k: 'cargo', x: WORK, y: .3 }], cubes: [{ k: 'cubes', x: WORK, y: .3 }], igel: [{ k: 'bach', x: 210, y: .3 }, { k: 'hase', x: 540, y: .3 }, { k: 'floss', x: 860, y: .3 }, { k: 'bruecken', x: 390, y: .8, find: 'bach' }, { k: 'hebel', x: 1010, y: .8, find: 'hebel' }] };
 const LOOK = {
   igel: { friend: 'igel', ground: '#b9df86', dark: '#a3cf6e', edge: '#7cab4f', far: '#9ccf8a', trees: [[50, .02, 'tree'], [370, 0, 'tree2'], [1060, .02, 'tree2'], [60, .95, 'tree2']] },
+  eis: { friend: 'seal', ground: '#eef7fc', dark: '#d5e9f3', edge: '#9cc7dc', far: '#b9dcf0', trees: [[50, .02, 'snowpine'], [390, .02, 'snowpine'], [1060, .03, 'snowpine'], [1215, .1, 'snowpine'], [70, .95, 'snowpine']] },
   cargo: { friend: 'penguin', ground: '#ecd3a0', dark: '#dcbf87', edge: '#b98d5c', far: '#9bd8c4', trees: [[40, .05, 'palm'], [850, .06, 'palm'], [90, .95, 'palm']] },
   cubes: { friend: 'bear', ground: '#a4db7d', dark: '#8fcb68', edge: '#6aa84c', far: '#b9a6dc', trees: [[30, .02, 'pine'], [110, .1, 'pine'], [860, .08, 'pine'], [60, .95, 'pine']] },
 };
 export class Isle extends Scene {
   /** nav: { map, work, unpack } */
-  constructor(id, nav) { super(); this.id = id; this.nav = nav; this.L = LOOK[id]; this.w = WORLD[id]; this.x = clamp(G.P.at?.[id] ?? (id === 'igel' ? 480 : WORK + 175), 40, this.w - 40); this.y = .55; this.to = null; this.cam = null; }
+  constructor(id, nav) { super(); this.id = id; this.nav = nav; this.L = LOOK[id]; this.w = WORLD[id]; this.dock = DOCKS[id]; this.x = clamp(G.P.at?.[id] ?? (id === 'eis' ? 455 : SITES[id].length > 1 ? 480 : WORK + 175), 40, this.w - 40); this.y = .55; this.to = null; this.cam = null; }
   geo() { const u = clamp(Math.min(G.H / (G.phone ? 440 : 560), G.W / 430), .55, 1.6), hz = Math.round(G.H * .46), d = G.H * .4; return { u, hz, d, view: G.W / u }; }
   px(x, y) { const g = this.geo(); return [(x - this.cam) * g.u, g.hz + 22 * g.u + y * g.d]; }
   buttons() { return [this.corner('bMap', () => this.nav.map())]; }
   /** Was liegt unter dem Finger? Vorne zuerst. */
   at(X, Y) {
     const { u } = this.geo(), near = (x, y, w, h) => { const [a, b] = this.px(x, y); return Math.abs(X - a) < Math.max(28, w * u / 2) && Y < b + 14 && Y > b - Math.max(54, h * u); };
-    return [...SITES[this.id]].sort((a, b) => b.y - a.y).find(w => near(w.x, w.y, w.find ? 120 : 210, w.find ? 120 : 190))?.k || (waiting(G.P, this.id) && near(DOCK, -.02, 260, 170) ? 'dock' : null);
+    return [...SITES[this.id]].sort((a, b) => b.y - a.y).find(w => near(w.x, w.y, w.find ? 120 : 210, w.find ? 120 : 190))?.k || (waiting(G.P, this.id) && near(this.dock, -.02, 260, 170) ? 'dock' : null);
   }
   world(X, Y) { const g = this.geo(); return { x: clamp(X / g.u + this.cam, 40, this.w - 40), y: clamp((Y - g.hz - 22 * g.u) / g.d, .12, 1) }; }
   up(X, Y) {
-    const k = this.at(X, Y), w = SITES[this.id].find(w => w.k === k), goal = w ? { x: w.x + (w.find ? (w.x > this.w - 130 ? -80 : 80) : this.id === 'igel' ? 130 : 165), y: w.find ? w.y : .42 } : k === 'dock' ? { x: DOCK - 120, y: .14 } : this.world(X, Y); if (X < 0) return; this.to = { ...goal, act: k }; sfx.tap();
+    const k = this.at(X, Y), w = SITES[this.id].find(w => w.k === k), goal = w ? { x: w.x + (w.find ? (w.x > this.w - 130 ? -80 : 80) : SITES[this.id].length > 1 ? 130 : 165), y: w.find ? w.y : .42 } : k === 'dock' ? { x: this.dock - 120, y: .14 } : this.world(X, Y); if (X < 0) return; this.to = { ...goal, act: k }; sfx.tap();
   }
   arrive(k) { G.P.at = { ...G.P.at, [this.id]: this.x }; const c = this.px(this.x, this.y); if (SITES[this.id].some(w => w.k === k)) go(() => this.nav.work(k), ...c); else if (k === 'dock' && waiting(G.P, this.id)) go(() => this.nav.unpack(), ...c); }
   update(dt) {
@@ -43,24 +45,30 @@ export class Isle extends Scene {
     add(.3, () => { const [x, y] = this.px(860, .3); oval(c, x, y, 130 * u, 32 * u, '#3fb4c9'); c.save(); c.translate(x, y - 4 * u); c.rotate(Math.sin(t) * .06); c.scale(u, u); box(c, -76, 0, 152, 15, 7, '#c07a4a'); spr(c, 'mouse-smile', -44, 0, .5); spr(c, 'mouse-smile', 44, 0, .5); c.restore(); say(x, y - 84 * u, () => { dot(c, -24, -44, 9, '#c4b8ae', 2.5); dot(c, 24, -44, 9, '#c4b8ae', 2.5); path(c, 5, INK, [-8, -48], [8, -48]); path(c, 5, INK, [-8, -39], [8, -39]); }); });
     for (const w of SITES.igel.filter(w => w.find)) add(w.y, () => { const [x, y] = this.px(w.x, w.y), done = P.found[w.find].done; c.save(); c.translate(x, y); c.scale(u, u); path(c, 9, '#a0744b', [0, 0], [0, -50]); box(c, -44, -112, 88, 66, 14, '#ffc933', 4); if (w.k === 'bruecken') [[3], [1, 2], [2, 1]].forEach((b, i) => { let at = -27; for (const v of b) { box(c, at, -103 + i * 17, v * 18, 13, 4, { 1: '#ff9ad0', 2: '#ff6b5e', 3: '#7ed957' }[v], 2); at += v * 18; } }); else { path(c, 5, INK, [-32, -70], [32, -70]); poly(c, INK, 0, [0, -68], [-8, -54], [8, -54]); dot(c, -10, -81, 7, '#a7d58a', 2); dot(c, -10, -94, 7, '#a7d58a', 2); dot(c, 22, -81, 7, '#a7d58a', 2); } if (done) { dot(c, 40, -112, 13, '#7ed957', 3); path(c, 4, PAPER, [34, -112], [38, -107], [46, -117]); } c.restore(); });
   }
-  hintAt() { const P = G.P, W = waiting(P, this.id); if (W) return this.px(DOCK, -.05); const n = solved(P, this.id), k = suggest(P, Date.now(), ISLES[this.id].skills), w = SITES[this.id].find(w => w.k === k); if (!n || this.idle > 9) return this.px(w.x, .18); }
+  /** Arbeitsplätze mit Zeichen in der Sprechblase, dazu der Tierfreund und die Schilder der Entdeckerorte. */
+  orte(c, add) {
+    const { u } = this.geo(), P = G.P, k = .86; SITES[this.id].forEach((w, i) => add(w.y, () => { const [x, y] = this.px(w.x, w.y), o = ORTE[w.k]; c.save(); c.translate(x, y); c.scale(u, u);
+      if (w.find) { path(c, 9, '#a0744b', [0, 0], [0, -50]); box(c, -44, -112, 88, 66, 14, '#ffc933', 4); o.zeichen(c); if (P.found[w.find].done) { dot(c, 40, -112, 13, '#7ed957', 3); path(c, 4, PAPER, [34, -112], [38, -107], [46, -117]); } } else { c.save(); c.scale(k, k); oval(c, 0, 2, 96, 12, 'rgba(36,64,90,.12)'); o.art(c); c.restore(); c.translate(0, -128 + Math.sin(G.T * 2 + i * 2) * 3); bubble(c, 0, 0, 84, 58); o.zeichen(c); }
+      c.restore(); })); const [fx, fy] = this.px(365, .55); add(.55, () => petArt(c, this.L.friend, solved(P, this.id) ? 'joy' : 'smile', fx, fy, u * .74));
+  }
+  hintAt() { const P = G.P, W = waiting(P, this.id); if (W) return this.px(this.dock, -.05); const n = solved(P, this.id), k = suggest(P, Date.now(), ISLES[this.id].skills), w = SITES[this.id].find(w => w.k === k); if (!n || this.idle > 9) return this.px(w.x, .18); }
   draw(c) {
     const { id, L } = this, g = this.geo(), { u, hz } = g, P = G.P, X = x => (x - this.cam) * u;
     sky(c, '#6fc8f2', '#d8f0ea', hz); for (const i of [0, 1, 2]) spr(c, 'cloud', ((i * 430 + G.T * 8 - this.cam * .2 * u) % (G.W + 260) + G.W + 260) % (G.W + 260) - 130, hz * (.2 + i * .17), .9 * u);
-    for (const [x, w, h] of [[120, 300, 120], [520, 380, 170], [960, 260, 100]]) { const a = (x - this.cam * .35) * u; if (id === 'cubes') poly(c, L.far, 0, [a - w * .5 * u, hz], [a, hz - h * u], [a + w * .5 * u, hz]); else oval(c, a, hz, w * .45 * u, h * .35 * u, L.far); }
+    for (const [x, w, h] of [[120, 300, 120], [520, 380, 170], [960, 260, 100]]) { const a = (x - this.cam * .35) * u; if (id === 'cubes' || id === 'eis') poly(c, L.far, 0, [a - w * .5 * u, hz], [a, hz - h * u], [a + w * .5 * u, hz]); else oval(c, a, hz, w * .45 * u, h * .35 * u, L.far); }
     c.fillStyle = '#3fb4c9'; c.fillRect(0, hz - 22 * u, G.W, 90 * u); waves(c, hz - 14 * u, hz, -this.cam * u);
-    if (waiting(P, id)) { const b = Math.sin(G.T * 2) * 3; c.save(); c.translate(X(DOCK), hz - 26 * u + b); c.scale(u * .9, u * .9); ship(c, 0, 0, 100, { col: '#8a5bd6' }); spr(c, 'gift', -38, 2, .95 + Math.sin(G.T * 5) * .03); c.restore(); }
+    if (waiting(P, id)) { const b = Math.sin(G.T * 2) * 3; c.save(); c.translate(X(this.dock), hz - 26 * u + b); c.scale(u * .9, u * .9); ship(c, 0, 0, 100, { col: '#8a5bd6' }); spr(c, 'gift', -38, 2, .95 + Math.sin(G.T * 5) * .03); c.restore(); }
     c.fillStyle = L.ground; c.fillRect(0, hz + 2, G.W, G.H); c.fillStyle = L.edge; c.fillRect(0, hz, G.W, 7 * u); c.fillStyle = L.dark; for (let i = 0; i < 46; i++) { const [x, y] = this.px((i * 197) % this.w, .06 + (i * 83 % 97) / 100); c.fillRect(x, y, 16 * u, 4 * u); }
     const list = []; const add = (y, f) => list.push([y, f]);
     for (const [x, y, k] of L.trees) add(y, () => spr(c, k, ...this.px(x, y), u * 1.1));
-    const W = this.px(WORK, .3); if (id === 'igel') this.igel(c, add); else
+    const W = this.px(WORK, .3); if (id === 'igel') this.igel(c, add); else if (ORTE[SITES[id][0].k]) this.orte(c, add); else
     if (id === 'cargo') {
       add(.1, () => { c.save(); c.translate(...this.px(WORK - 110, .14)); c.scale(u, u); crane(c, 0, 0, 190, 150, 70 + Math.sin(G.T * .7) * 40, -105); c.restore(); });
       add(.3, () => { c.save(); c.translate(...W); c.scale(u, u); pallet(c, -150, 0, 84); pallet(c, -150, -37, 84); pallet(c, -60, 0, 84); crate(c, 32, 0, 22); crate(c, 56, 0, 22); crate(c, 44, -22, 22); c.restore(); });
     } else {
       add(.3, () => { c.save(); c.translate(W[0] - 30 * u, W[1] - 20 * u); cubesArt(c, [[2, 1], [1, 0]], 36 * u); c.restore(); });
     }
-    if (id !== 'igel') add(.34, () => { const [x, y] = this.px(WORK + (id === 'cargo' ? 0 : 75), .36); spr(c, L.friend + '-' + (solved(P, id) ? 'joy' : 'smile'), x, y, u * .85); const b = [x, y - 104 * u]; c.save(); c.translate(...b); c.scale(u, u); bubble(c, 0, Math.sin(G.T * 2) * 3, 84, 62); c.translate(0, Math.sin(G.T * 2) * 3); if (id === 'cargo') { crate(c, -32, -28, 30); path(c, 6, INK, [13, -44], [31, -44]); path(c, 6, INK, [22, -53], [22, -35]); } else { c.translate(0, -36); cubesArt(c, [[2, 1]], 17, { floor: false, line: 2 }); } c.restore(); });
+    if (id === 'cargo' || id === 'cubes') add(.34, () => { const [x, y] = this.px(WORK + (id === 'cargo' ? 0 : 75), .36); spr(c, L.friend + '-' + (solved(P, id) ? 'joy' : 'smile'), x, y, u * .85); const b = [x, y - 104 * u]; c.save(); c.translate(...b); c.scale(u, u); bubble(c, 0, Math.sin(G.T * 2) * 3, 84, 62); c.translate(0, Math.sin(G.T * 2) * 3); if (id === 'cargo') { crate(c, -32, -28, 30); path(c, 6, INK, [13, -44], [31, -44]); path(c, 6, INK, [22, -53], [22, -35]); } else { c.translate(0, -36); cubesArt(c, [[2, 1]], 17, { floor: false, line: 2 }); } c.restore(); });
     add(this.y, () => { const [x, y] = this.px(this.x, this.y); drawFox(c, look(P), 'smile', x, y - (this.to ? Math.abs(Math.sin(G.T * 11)) * 9 * u : 0), u * .72, { flip: this.face || 1 }); });
     list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
     const h = this.idle > 1.6 && !this.to && this.hintAt(); if (h) spr(c, 'hand', clamp(h[0], 40, G.W - 40), h[1] + Math.abs(Math.sin(G.T * 3)) * 14, .9 * u);
