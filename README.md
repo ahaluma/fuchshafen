@@ -38,7 +38,9 @@ Geplant sind Deutsch, Englisch und Nepali. Entwickelt wird zuerst nur Deutsch. E
 
 ## Installieren und veröffentlichen
 
-`manifest.json` und `sw.js` machen das Spiel auf Android installierbar und ohne Netz spielbar. Auf dem iPhone geht es über „Zum Home-Bildschirm“. Online geht es über Cloudflare, wie in `ADD-A-GAME.txt` im Repo `website` beschrieben: Secrets `CLOUDFLARE_API_TOKEN` und `CLOUDFLARE_ACCOUNT_ID` hinterlegen, dann die Adresse `fuchshafen.ahaluma.org` eintragen. Ohne Secrets wird der Schritt übersprungen. `robots.txt` hält das Probestück aus Suchmaschinen heraus.
+`manifest.json` und `sw.js` machen das Spiel auf Android installierbar und ohne Netz spielbar. Auf dem iPhone geht es über „Zum Home-Bildschirm“. Zuerst läuft es auf GitHub Pages: https://ahaluma.github.io/fuchshafen/ (Settings > Pages > Source: GitHub Actions). Jede Änderung auf `main` geht nach den Tests online.
+
+Später geht es über Cloudflare, wie in `ADD-A-GAME.txt` im Repo `website` beschrieben: Secrets `CLOUDFLARE_API_TOKEN` und `CLOUDFLARE_ACCOUNT_ID` hinterlegen, dann die Adresse `fuchshafen.ahaluma.org` eintragen. Ohne Secrets wird der Schritt übersprungen. Die Angabe `noindex` in `index.html` hält das Probestück aus Suchmaschinen heraus.
 
 ## Tests
 

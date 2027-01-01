@@ -16,7 +16,39 @@ jobs:
           node-version: 22
       - run: npm test
 
-  # Stellt das Spiel online, sobald im Repo die Secrets CLOUDFLARE_API_TOKEN und CLOUDFLARE_ACCOUNT_ID hinterlegt sind.
+  # GitHub Pages: https://ahaluma.github.io/fuchshafen/
+  # Einmal einschalten unter Settings > Pages > Source: GitHub Actions. Vorher wird der Schritt übersprungen.
+  pages:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: an
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --silent; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::notice::GitHub Pages ist noch nicht eingeschaltet (Settings > Pages > Source: GitHub Actions)."; fi
+      - if: steps.an.outputs.ok
+        uses: actions/checkout@v4
+      - if: steps.an.outputs.ok
+        run: mkdir _site && cp -r index.html manifest.json sw.js icons js _site/
+      - if: steps.an.outputs.ok
+        uses: actions/upload-pages-artifact@v3
+      - if: steps.an.outputs.ok
+        id: deploy
+        uses: actions/deploy-pages@v4
+
+  # Später für fuchshafen.ahaluma.org: Stellt das Spiel online, sobald im Repo die Secrets CLOUDFLARE_API_TOKEN und CLOUDFLARE_ACCOUNT_ID hinterlegt sind.
   # Ohne sie wird der Schritt übersprungen.
   cloudflare:
     needs: test
