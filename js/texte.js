@@ -4,7 +4,7 @@ export const LANGS = { de: 'Deutsch', en: 'English', ne: 'नेपाली' };
 export const T = {
   de: {
     locale: 'de-DE', title: 'Fuchshafen', parents: 'Für Eltern', hold: 'Für Eltern: lange drücken', toGame: 'Zurück zum Spiel', back: 'Zurück', language: 'Sprache', soundOff: 'Ton ausschalten', soundOn: 'Ton einschalten',
-    intro: n => `Das Spiel hat eine Heimatinsel und sechs Spielinseln. Weitere Inseln kommen nach und nach dazu. Jede gelöste Aufgabe ist ein Stern. Mit den Sternen wachsen das Haus und die Zahl der Boote. Ein Geschenk gibt es nach jeder ${n === 3 ? 'dritten' : 'fünften'} gelösten Aufgabe einer Insel.`,
+    intro: n => `Das Spiel hat eine Heimatinsel und sechs Spielinseln. Weitere Inseln kommen nach und nach dazu. Jede gelöste Aufgabe ist ein Stern. Mit den Sternen wachsen das Haus und die Zahl der Boote. Ein Geschenk gibt es nach jeder ${n === 3 ? 'dritten' : 'fünften'} gelösten Aufgabe einer Insel. Auf der Heimatinsel steht nur, was das Kind selbst aufstellt. Über die Tasche kann es alles umstellen, tauschen und zurücklegen.`,
     // Profil
     who: 'Wer spielt?', change: 'Profil ändern', create: 'Profil anlegen', none: 'Noch kein Profil', name: 'Name', age: 'Alter', klasse: 'Klasse', klassen: ['Noch nicht in der Schule', '1. Klasse', '2. Klasse', '3. Klasse', '4. Klasse'], save: 'Speichern', go: 'Los geht’s',
     why: 'Alter und Klasse bestimmen, wie schwer es anfängt. Danach richtet sich das Spiel nach dem, was das Kind kann. Alle Angaben bleiben auf diesem Gerät.', missName: 'Bitte noch den Namen eintragen.', missAge: 'Bitte noch das Alter wählen.', missKlasse: 'Bitte noch die Klasse wählen.',

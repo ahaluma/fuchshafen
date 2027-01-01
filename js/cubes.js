@@ -2,7 +2,7 @@
 import { drawFox, spr } from './art.js';
 import { sfx } from './audio.js';
 import { G, INK, PAPER, Puzzle, box, burst, clamp, lerp, look, okBtn, path, sky, text } from './core.js';
-import { cubes, turned } from './logic.js';
+import { baue, cubes, turned } from './logic.js';
 import { FARBEN, cubesArt, hammer, iso, pickCube, planArt } from './things.js';
 export class Cubes extends Puzzle {
   constructor(done, task) { super('cubes', done); this.q = this.task(cubes, task); this.h = this.q.h.map(r => r.map(() => 0)); this.tint = this.q.h.map(r => r.map(() => [])); this.farbe = 0; this.hammer = false; this.marks = null; this.roof = 0; this.wob = 0; this.ruf = 0; this.schlag = null; }
@@ -30,7 +30,7 @@ export class Cubes extends Puzzle {
   async check() {
     if (this.busy) return; const q = this.q; this.busy = true;
     if (!this.judge(this.h).ok) { this.miss(); this.wob = 1; const two = this.misses >= 2; this.marks = (x, y) => this.h[y][x] === q.h[y][x] ? (this.h[y][x] ? 'ok' : null) : two ? (this.h[y][x] < q.h[y][x] ? 'auf' : 'ab') : null; await this.wait(1100); this.mood = 'smile'; this.busy = false; this.idle = 0; return; }
-    this.marks = null; this.won = G.T; this.mood = 'joy'; G.P.farben = [...G.P.homes.map((_, i) => G.P.farben[i] || null), this.tint].slice(-4); G.P.homes = [...G.P.homes, q.h].slice(-4); this.solvedNow(); sfx.win(); const g = this.geo(); burst(g.x, g.y - g.a, 34, { v: 380 }); await this.wait(2600); this.done('cubes');
+    this.marks = null; this.won = G.T; this.mood = 'joy'; baue(G.P, q.h, this.tint); this.solvedNow(); sfx.win(); const g = this.geo(); burst(g.x, g.y - g.a, 34, { v: 380 }); await this.wait(2600); this.done('cubes');
   }
   update(dt) { this.wob = Math.max(0, this.wob - dt); this.ruf = Math.max(0, this.ruf - dt); if (this.schlag && (this.schlag.t += dt) > .35) this.schlag = null; if (this.won) this.roof = Math.min(1, this.roof + dt * 2); }
   hint(solve) { const g = this.geo(), q = this.q, at = (x, y) => { const [X, Y] = iso(x, y, this.h[y][x], q.w, q.d, g.a); return { x: g.x + X, y: g.y + Y }; }, T = this.tools(), b = T[7], on = i => ({ x: T[i].x, y: T[i].y });

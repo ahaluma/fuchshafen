@@ -20,7 +20,7 @@ export class Unpack extends Scene {
     c.save(); c.translate(px - 150 * u, gy); c.scale(u, u); const hy = (y - gy) / u - 92 * 1.5 * .9; crane(c, 0, 0, 300, (sx - px) / u + 190, this.step < 2 ? (x - px) / u + 150 : 150, this.step < 2 ? hy : -190); c.restore();
     const bag = [G.W - this.btnR() - 16, G.top + this.btnR() + 14], off = this.step === 3 ? ease(clamp((this.t - 1.7) / .6, 0, 1)) : 0; if (this.step === 3) spr(c, 'bBag', ...bag, this.btnR() / 45 * (1 + (off === 1 ? .15 : 0)));
     if (this.step === 3 && !off) { const r = Math.min(1, this.t * 2.5), R = 165 * u * r; c.save(); c.translate(px, gy - 90 * u); c.rotate(G.T * .4); c.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 10; i++) { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, i * .628, i * .628 + .3); c.fill(); } c.restore(); }
-    petArt(c, FREUNDE[this.id].k, 'joy', px + 105 * u, gy + 8, .8 * u); drawFox(c, look(G.P), 'joy', px - 105 * u, gy + 8 - (this.step === 3 ? Math.abs(Math.sin(G.T * 7)) * 16 : 0), .8 * u);
+    petArt(c, FREUNDE[this.id], 'joy', px + 105 * u, gy + 8, .8 * u); drawFox(c, look(G.P), 'joy', px - 105 * u, gy + 8 - (this.step === 3 ? Math.abs(Math.sin(G.T * 7)) * 16 : 0), .8 * u);
     if (this.step < 3) spr(c, key, x, y, s * (1 + this.taps * .06), { rot: Math.sin(this.shake * 22) * .14 * this.shake }); else { const r = Math.min(1, this.t * 2.5); if (off < 1) gift(c, this.got.k, G.P.bag[this.got.k] - 1, lerp(px, bag[0], off), lerp(gy - 6, bag[1] + 20, off) - Math.sin(off * Math.PI) * 40 * u, 1.35 * u * (r + Math.sin(r * Math.PI) * .25) * (1 - off * .75)); }
     if (this.idle > 1.2 && (this.step === 0 || this.step === 2)) spr(c, 'hand', x, y - 40 * u + Math.abs(Math.sin(G.T * 3)) * 14, u);
   }

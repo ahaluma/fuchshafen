@@ -39,7 +39,8 @@ export function nextGift(P, id) {
 /** Wie viele Geschenke auf dieser Insel verdient, aber noch nicht ausgepackt sind. */
 export const waiting = (P, id) => nextGift(P, id) ? Math.max(0, Math.floor(solved(P, id) / EVERY) - P.got[id]) : 0;
 export function take(P, id) { const g = nextGift(P, id); if (!g) return null; P.got[id]++; P.bag[g.k] = (P.bag[g.k] || 0) + 1; return g; }
-export const setReady = (P, id) => ISLES[id].set.every(k => P.bag[k]);
+/** Ein Set wirkt erst, wenn das Kind alle Teile aufgestellt hat. */
+export const setReady = (P, id) => ISLES[id].set.every(k => P.heim[k]);
 /** Die Rutsche zu Hause entsteht aus den ersten drei Aufträgen. */
 export const slideParts = P => Math.min(3, P.cargo.solved);
 
@@ -82,11 +83,19 @@ export function takeBoat(P) { if (!boatsWaiting(P)) return null; P.boat = P.boat
 export function nextReward(P) { const n = stars(P); return [...BOATS.map(b => ({ k: b.k, at: b.at })), ...HOUSES.map((at, i) => ({ k: 'house' + i, at }))].filter(r => r.at > n).sort((a, b) => a.at - b.at)[0] || null; }
 /** Die Insel ist ein großes, rundliches Feld um 0,0. HAUS ist der Fußpunkt des Hauses, FEST sind Stellen, an denen nichts stehen darf: x, y, Abstand. */
 export const LAND = { a: 950, b: 430 }, HAUS = { x: 0, y: -60 }, TUER = { x: 0, y: 40 }, STEG = { x: 900, y: 80 }, SCHUPPEN = { x: 730, y: -60 };
-export const FREUNDE = { igel: { x: -600, y: -60, k: 'igel' }, cargo: { x: 540, y: 250, k: 'penguin' }, cubes: { x: -430, y: -190, k: 'bear' }, eis: { x: -690, y: 110, k: 'seal' }, obst: { x: 240, y: -250, k: 'monkey' }, spiegel: { x: -190, y: -270, k: 'turtle' } };
+/** Tierfreund jeder Insel. */
+export const FREUNDE = { igel: 'igel', cargo: 'penguin', cubes: 'bear', eis: 'seal', obst: 'monkey', spiegel: 'turtle' };
 export const BAEUME = [['palm', 740, 285], ['pine', -760, -190], ['pine', -690, -240], ['tree', -850, -40], ['tree', 480, -270], ['palm', 640, -240], ['tree', -780, 190], ['tree', 400, 350], ['pine', -420, 360]];
 /** Rutsche und Dorf: Die letzten vier Häuser der Bauinsel stehen zu Hause. */
-export const RUTSCHE = { x: -330, y: 180 }, DORF = [-170, -20, 130, 280].map(x => ({ x, y: 330 }));
-const FEST = [[RUTSCHE.x, RUTSCHE.y, 130], ...DORF.map(d => [d.x, d.y, 95]), [TUER.x, TUER.y, 80], [STEG.x, STEG.y, 120], [SCHUPPEN.x, SCHUPPEN.y, 130], ...Object.values(FREUNDE).map(f => [f.x, f.y, 90]), ...BAEUME.map(b => [b[1], b[2], 65])];
+/** Alles, was das Kind zu Hause aufstellen kann. Nichts davon stellt sich selbst hin. bau: das Haus von der Bauinsel, tier-…: Freunde, die nach der ersten Aufgabe ihrer Insel mitkommen. */
+export const DINGE = [...GIFTS, 'bau', 'rutsche', ...IDS.map(i => 'tier-' + i)], BAUTEN = 8, BREIT = { bau: 130, rutsche: 170 };
+/** Wie viele Versionen das Kind von einem Ding hat. Auf der Insel steht immer nur eine. */
+export const anzahl = (P, k) => k === 'bau' ? P.homes.length : k === 'rutsche' ? +(slideParts(P) === 3) : k.startsWith('tier-') ? +(solved(P, k.slice(5)) > 0) : P.bag[k] || 0;
+/** Version, die gerade steht, sonst die neueste. Zählt ab 0. */
+export const version = (P, k) => Math.min(P.heim[k]?.v ?? 99, anzahl(P, k) - 1);
+/** Ein neues Haus von der Bauinsel kommt in die Tasche. Die letzten acht bleiben, das aufgestellte bleibt dasselbe. */
+export function baue(P, haus, farben) { P.farben = [...P.homes.map((_, i) => P.farben[i] || null), farben]; P.homes = [...P.homes, haus]; while (P.homes.length > BAUTEN) { const i = P.heim.bau?.v === 0 ? 1 : 0; P.homes.splice(i, 1); P.farben.splice(i, 1); if (P.heim.bau?.v > i) P.heim.bau.v--; } }
+const FEST = [[TUER.x, TUER.y, 80], [STEG.x, STEG.y, 120], [SCHUPPEN.x, SCHUPPEN.y, 130], ...BAEUME.map(b => [b[1], b[2], 65])];
 const ROOM = [[100, 150], [150, 160], [185, 190], [200, 270], [255, 330], [265, 330]];
 /** Halbe Breite und Höhe des Hauses, das gerade steht. */
 export const houseRoom = P => ROOM[hutOf(P)];
@@ -94,7 +103,7 @@ export const inside = (x, y, k = 1) => (Math.abs(x) / LAND.a) ** 2.6 + (Math.abs
 /** Hinter dem Haus wäre nichts zu sehen. */
 export const hidden = (P, x, y) => { const [w, h] = houseRoom(P); return Math.abs(x) < w + 45 && y > HAUS.y - h && y < HAUS.y + 25; };
 /** Ob ein Geschenk hier stehen kann, ohne etwas zu verdecken. */
-export const frei = (P, k, x, y) => inside(x, y, .8) && !hidden(P, x, y) && !FEST.some(([p, q, d]) => Math.hypot(x - p, (y - q) * 1.3) < d) && !Object.keys(P.heim).some(o => o !== k && Math.hypot(x - P.heim[o].x, (y - P.heim[o].y) * 1.3) < 100);
+export const frei = (P, k, x, y) => inside(x, y, .8) && !hidden(P, x, y) && !FEST.some(([p, q, d]) => Math.hypot(x - p, (y - q) * 1.3) < d) && !Object.keys(P.heim).some(o => o !== k && Math.hypot(x - P.heim[o].x, (y - P.heim[o].y) * 1.3) < ((BREIT[k] || 100) + (BREIT[o] || 100)) / 2);
 /** Nächster freier Platz für ein Geschenk. */
 export function settle(P, k, x, y) {
   for (let r = 0; r < 2000; r += 20) for (let i = 0; i < (r ? 24 : 1); i++) { const a = Math.round(x + Math.cos(i * Math.PI / 12) * r), b = Math.round(y + Math.sin(i * Math.PI / 12) * r * .75); if (frei(P, k, a, b)) return { x: a, y: b }; }
@@ -103,7 +112,7 @@ export function settle(P, k, x, y) {
 /** Rückt zur Seite, was im Weg steht, etwa wenn das Haus größer geworden ist. */
 export function makeRoom(P) { for (const k in P.heim) if (!frei(P, k, P.heim[k].x, P.heim[k].y)) P.heim[k] = settle(P, k, P.heim[k].x, P.heim[k].y); }
 /** Geschenke, die zu Hause noch keinen Platz haben. */
-export const packed = P => GIFTS.filter(k => P.bag[k] && !P.heim[k]);
+export const packed = P => DINGE.filter(k => anzahl(P, k) && !P.heim[k]);
 
 /* ---------- Spielstand ---------- */
 const KEY = 'fuchshafen.v1', OLD = 'fuchshafen.probe.v2';
@@ -116,12 +125,13 @@ function found(f) { const b = f?.bach, n = [2, 3, 4, 5].includes(b?.n) ? b.n : 2
 export function clean(raw, i = 0) {
   const f = fresh([0, 1, 2].includes(raw?.scarf) ? raw.scarf : i); if (!raw || typeof raw !== 'object') return f;
   const bag = {}; for (const k of GIFTS) if (raw.bag?.[k] > 0) bag[k] = Math.min(2, Math.floor(raw.bag[k]));
-  const bau = (Array.isArray(raw.homes) ? raw.homes : []).map((h, i) => [h, Array.isArray(raw.farben?.[i]) ? raw.farben[i] : null]).filter(([h]) => Array.isArray(h) && h.length && h.every(r => Array.isArray(r) && r.every(Number.isInteger))).slice(-4), homes = bau.map(b => b[0]), farben = bau.map(b => b[1]);
+  const bau = (Array.isArray(raw.homes) ? raw.homes : []).map((h, i) => [h, Array.isArray(raw.farben?.[i]) ? raw.farben[i] : null]).filter(([h]) => Array.isArray(h) && h.length && h.every(r => Array.isArray(r) && r.every(Number.isInteger))).slice(-BAUTEN), homes = bau.map(b => b[0]), farben = bau.map(b => b[1]);
   const num = (o, ...ks) => ks.every(k => Number.isFinite(o?.[k])), hist = (Array.isArray(raw.hist) ? raw.hist : []).filter(h => SKILLS.includes(h?.k) && num(h, 'l', 'm', 's', 't')).slice(-400), due = {}; for (const k of SKILLS) if (num(raw.due?.[k], 'l', 'n', 't')) due[k] = raw.due[k];
   const p = raw.profile && typeof raw.profile.name === 'string' && num(raw.profile, 'age', 'klasse') ? { name: raw.profile.name.slice(0, 20), age: raw.profile.age, klasse: raw.profile.klasse } : null;
-  const whole = (v, a, b) => Number.isInteger(v) ? Math.max(a, Math.min(b, v)) : a, boats = whole(raw.boats, 1, BOATS.length), house = whole(raw.house, 0, HOUSES.length - 1), heim = {}; for (const k of GIFTS) { const q = raw.heim?.[k]; if (bag[k] && num(q, 'x', 'y') && inside(q.x, q.y)) heim[k] = { x: q.x, y: q.y }; }
+  const whole = (v, a, b) => Number.isInteger(v) ? Math.max(a, Math.min(b, v)) : a, boats = whole(raw.boats, 1, BOATS.length), house = whole(raw.house, 0, HOUSES.length - 1), heim = {};
   const home = { heim, boats, house, boat: whole(raw.boat, 0, boats - 1), hut: Number.isInteger(raw.hut) && raw.hut >= 0 && raw.hut < house ? raw.hut : null, pos: num(raw.pos, 'x', 'y') && inside(raw.pos.x, raw.pos.y) ? { x: raw.pos.x, y: raw.pos.y } : null };
-  return { ...f, ...home, profile: p, hist, due, played: !!raw.played, ...Object.fromEntries(SKILLS.map(k => [k, skill(raw[k], 4)])), found: found(raw.found), got: Object.fromEntries(IDS.map(k => [k, Number.isInteger(raw.got?.[k]) && raw.got[k] >= 0 ? raw.got[k] : 0])), bag, homes, farben, first: raw.first && typeof raw.first === 'object' ? raw.first : {} };
+  const P = { ...f, ...home, profile: p, hist, due, played: !!raw.played, ...Object.fromEntries(SKILLS.map(k => [k, skill(raw[k], 4)])), found: found(raw.found), got: Object.fromEntries(IDS.map(k => [k, Number.isInteger(raw.got?.[k]) && raw.got[k] >= 0 ? raw.got[k] : 0])), bag, homes, farben, first: raw.first && typeof raw.first === 'object' ? raw.first : {} };
+  for (const k of DINGE) { const q = raw.heim?.[k], n = anzahl(P, k); if (n && num(q, 'x', 'y') && inside(q.x, q.y)) P.heim[k] = { x: q.x, y: q.y, v: whole(q.v ?? n - 1, 0, n - 1) }; } return P;
 }
 /** Das erste Probestück hatte drei Plätze. Der am weitesten gespielte wird übernommen, die alten Daten bleiben liegen. */
 export function fromOld(o) { const all = [0, 1, 2].map(i => clean(o.slots?.[i], i)), n = P => SKILLS.reduce((a, k) => a + P[k].solved, 0); return all.reduce((a, b) => n(b) > n(a) ? b : a); }
