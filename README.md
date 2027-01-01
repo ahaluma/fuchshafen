@@ -8,7 +8,7 @@ Mathe-Spielinseln für Kinder von 4 bis 10 Jahren. Jede Insel ist fast ein eigen
 | Igelinsel | Bach überbrücken (Zerlegen), Kaninchen füttern (Zählen), Floß (gleich viele), zwei Entdeckerorte für Größere |
 | Eisinsel | Weg zum Eisladen (Lage, Planen), Eisschollen (Zahlenfolgen), Eisbecher (Reihenfolge, Teil und Ganzes), ein Entdeckerort: alle Becher mit zwei Kugeln |
 | Kisteninsel | Schiffe mit dem Kran beladen: Zehner und Einer, Ergänzen |
-| Bauinsel | Würfelhäuser nach Bild oder Zahlenplan: räumliches Denken. Die Farben der Blöcke sind frei, der Hammer nimmt den obersten weg |
+| Bauinsel | Würfelhäuser nach Bild oder Zahlenplan: räumliches Denken. Farben zur Auswahl gibt es nur, wenn das Bild verschiedene zeigt, und dann zählen sie auch. Der Hammer nimmt den obersten Block weg |
 | Obstinsel | Beete (Einmaleins), gerecht teilen, Marktstand (Geld), ein Entdeckerort: Welche Reihen gehen auf? |
 | Spiegelinsel | Schmetterling spiegeln, Muster und Zahlenfolgen auf Hüpfsteinen, Formen ins Loch im Weg legen, ein Entdeckerort: Spiegelachsen durch Falten finden |
 

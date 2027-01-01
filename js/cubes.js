@@ -1,4 +1,4 @@
-// Baustelle: ein Haus aus Blöcken nach Bild oder Plan bauen. Die Farben sind frei, geprüft wird nur die Form.
+// Baustelle: ein Haus aus Blöcken nach Bild oder Plan bauen. Farben zur Auswahl gibt es nur, wenn das Bild verschiedene zeigt. Dann zählen sie auch.
 import { drawFox, spr } from './art.js';
 import { sfx } from './audio.js';
 import { G, INK, PAPER, Puzzle, box, burst, clamp, lerp, look, okBtn, path, sky, text } from './core.js';
@@ -12,13 +12,14 @@ export class Cubes extends Puzzle {
     const flat = t.plan === 'zahlen', plan = flat ? Math.min(card.w / (2 * n + 1.2), card.h / (n + 1.6)) : Math.min(card.w / (2 * n + .6), card.h / tall), S = wide ? { x: card.x + card.w, w: G.W - card.x - card.w, y: 20, h: h - 20 } : { x: 0, w: G.W, y: card.y + card.h, h: h - card.y - card.h }, a = Math.min(S.w * (wide ? .8 : .86) / (2 * n), (S.h - 20) / tall, 92);
     return { card, pa: plan, px: card.x + card.w / 2, py: flat ? card.y + card.h / 2 + plan * .3 : card.y + card.h - (t.w + t.d) / 4 * plan - plan * .35, a, x: S.x + S.w / 2, y: S.y + S.h - (t.w + t.d) / 4 * a - 14, ground: wide ? h * .5 : S.y + S.h * .35, wide };
   }
-  sideW() { return 150; }
-  /** Sechs Farben, darunter Hammer und Haken. Im Querformat zwei Spalten, sonst eine Reihe. */
+  sideW() { return 118; }
+  get bunt() { return this.q.farben > 1; }
+  /** Nur die Farben aus dem Bild, darunter Hammer und Haken. */
   tools() {
-    const p = this.panel(), cols = G.phone ? 2 : 8, rows = 8 / cols, w = Math.min(p.w / cols, G.phone ? 99 : 92), h = Math.min(p.h / rows, 92), at = i => ({ x: p.cx + (i % cols - (cols - 1) / 2) * w, y: p.y + p.h / 2 + (Math.floor(i / cols) - (rows - 1) / 2) * h }), s = { w: w - 8, h: h - 8 };
+    const p = this.panel(), f = this.bunt ? this.q.farben : 0, cols = G.phone ? 1 : f + 2, rows = (f + 2) / cols, w = Math.min(p.w / cols, G.phone ? 99 : 92), h = Math.min(p.h / rows, 92), at = i => ({ x: p.cx + (i % cols - (cols - 1) / 2) * w, y: p.y + p.h / 2 + (Math.floor(i / cols) - (rows - 1) / 2) * h }), s = { w: w - 8, h: h - 8 };
     const key = (id, i, on, act, art) => ({ id, ...at(i), ...s, act, draw: c => { box(c, -s.w / 2, -s.h / 2, s.w, s.h, 14, on ? '#ffe27a' : '#f3e6cc', on ? 5 : 2); art(c); } });
-    return [...FARBEN.map((_, i) => key('farbe' + i, i, !this.hammer && this.farbe === i, () => { this.farbe = i; this.hammer = false; }, c => { const a = Math.min(s.h * .42, s.w * .36); c.translate(0, a * .45); cubesArt(c, [[1]], a, { floor: false, tint: [[[i]]], line: 2 }); })),
-      key('hammer', 6, this.hammer, () => { this.hammer = !this.hammer; }, c => { const k = Math.min(s.w, s.h) / 86 * (1 + Math.sin(this.ruf * 20) * .15 * this.ruf); c.scale(k, k); hammer(c); }), { ...okBtn(at(7).x, at(7).y, Math.min(s.w, s.h) / 2, () => this.check()) }];
+    return [...FARBEN.slice(0, f).map((_, i) => key('farbe' + i, i, !this.hammer && this.farbe === i, () => { this.farbe = i; this.hammer = false; }, c => { const a = Math.min(s.h * .42, s.w * .36); c.translate(0, a * .45); cubesArt(c, [[1]], a, { floor: false, tint: [[[i]]], line: 2 }); })),
+      key('hammer', f, this.hammer, () => { this.hammer = !this.hammer; }, c => { const k = Math.min(s.w, s.h) / 86 * (1 + Math.sin(this.ruf * 20) * .15 * this.ruf); c.scale(k, k); hammer(c); }), { ...okBtn(at(f + 1).x, at(f + 1).y, Math.min(s.w, s.h) / 2, () => this.check()) }];
   }
   /** Ein Tipp auf ein Feld setzt einen Block in der gewählten Farbe obendrauf. Mit dem Hammer nimmt er den obersten weg. */
   down(X, Y) {
@@ -27,14 +28,16 @@ export class Cubes extends Puzzle {
     // Höher geht es nicht: Der Hammer wackelt und zeigt, womit man etwas wegnimmt.
     if (this.h[y][x] >= this.q.top) { this.ruf = 1; sfx.no(); } else { this.h[y][x]++; this.tint[y][x].push(this.farbe); sfx.count(this.h[y][x] * 2); }
   }
+  /** Steckt im Turm ein Block in der falschen Farbe? */
+  falsch(x, y) { return this.bunt && this.tint[y][x].some((f, z) => f !== z % 3); }
   async check() {
     if (this.busy) return; const q = this.q; this.busy = true;
-    if (!this.judge(this.h).ok) { this.miss(); this.wob = 1; const two = this.misses >= 2; this.marks = (x, y) => this.h[y][x] === q.h[y][x] ? (this.h[y][x] ? 'ok' : null) : two ? (this.h[y][x] < q.h[y][x] ? 'auf' : 'ab') : null; await this.wait(1100); this.mood = 'smile'; this.busy = false; this.idle = 0; return; }
+    if (!this.judge({ h: this.h, t: this.tint }).ok) { this.miss(); this.wob = 1; const two = this.misses >= 2; this.marks = (x, y) => this.h[y][x] === q.h[y][x] && !this.falsch(x, y) ? (this.h[y][x] ? 'ok' : null) : two || this.falsch(x, y) ? (this.h[y][x] < q.h[y][x] && !this.falsch(x, y) ? 'auf' : 'ab') : null; await this.wait(1100); this.mood = 'smile'; this.busy = false; this.idle = 0; return; }
     this.marks = null; this.won = G.T; this.mood = 'joy'; baue(G.P, q.h, this.tint); this.solvedNow(); sfx.win(); const g = this.geo(); burst(g.x, g.y - g.a, 34, { v: 380 }); await this.wait(2600); this.done('cubes');
   }
   update(dt) { this.wob = Math.max(0, this.wob - dt); this.ruf = Math.max(0, this.ruf - dt); if (this.schlag && (this.schlag.t += dt) > .35) this.schlag = null; if (this.won) this.roof = Math.min(1, this.roof + dt * 2); }
-  hint(solve) { const g = this.geo(), q = this.q, at = (x, y) => { const [X, Y] = iso(x, y, this.h[y][x], q.w, q.d, g.a); return { x: g.x + X, y: g.y + Y }; }, T = this.tools(), b = T[7], on = i => ({ x: T[i].x, y: T[i].y });
-    if (!solve) return at(Math.floor(G.T / 3) % q.w, 0); for (let y = 0; y < q.d; y++) for (let x = 0; x < q.w; x++) { const d = q.h[y][x] - this.h[y][x]; if (d) return d < 0 && !this.hammer ? on(6) : d > 0 && this.hammer ? on(this.farbe) : at(x, y); } return { x: b.x, y: b.y }; }
+  hint(solve) { const g = this.geo(), q = this.q, at = (x, y) => { const [X, Y] = iso(x, y, this.h[y][x], q.w, q.d, g.a); return { x: g.x + X, y: g.y + Y }; }, on = id => { const b = this.tools().find(b => b.id === id); return { x: b.x, y: b.y }; };
+    if (!solve) return at(Math.floor(G.T / 3) % q.w, 0); for (let y = 0; y < q.d; y++) for (let x = 0; x < q.w; x++) { const d = this.falsch(x, y) ? -1 : q.h[y][x] - this.h[y][x], f = this.bunt ? this.h[y][x] % 3 : 0; if (!d) continue; if (d < 0) return this.hammer ? at(x, y) : on('hammer'); return this.bunt && (this.hammer || this.farbe !== f) ? on('farbe' + f) : this.hammer ? on('hammer') : at(x, y); } return on('ok'); }
   draw(c) {
     const g = this.geo(), q = this.q, s = clamp(g.a / 70, .45, .9); sky(c); spr(c, 'cloud', (G.T * 8 + G.W * .5) % (G.W + 240) - 120, g.ground * .3, .8);
     c.fillStyle = '#a4db7d'; c.fillRect(0, g.ground, G.W, G.H); c.fillStyle = '#8fcb68'; for (let i = 0; i < 24; i++) c.fillRect((i * 211) % G.W, g.ground + 20 + (i * 83) % Math.max(20, G.H - g.ground), 12, 4);

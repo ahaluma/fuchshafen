@@ -42,7 +42,7 @@ test('Der Prüfer nimmt genau die richtigen Antworten an, auch andere als die ge
     if (k === 'cargo') { const want = { fill: q.goal, join: q.a + q.b, give: q.b }[q.kind]; for (let z = 0; z < 10; z++) for (let e = 0; e < 20; e++) check({ z, e }, z * 10 + e === want); }
     if (k === 'hase') for (let n = 0; n <= 10; n++) check(n, n === q.n);
     if (k === 'bach' || k === 'floss') { const goal = k === 'bach' ? q.n : L.sum(q.left), rest = goal - L.sum(q.start); for (let d = -1; d <= 1; d++) if (rest + d > 0) for (const a of L.fills(rest + d, q.sizes).slice(0, 40)) check([...q.start, ...a], d === 0); }
-    if (k === 'cubes') q.h.forEach((row, y) => row.forEach((_, x) => { for (const d of [-1, 1]) { const h = q.h.map(r => [...r]); h[y][x] += d; check(h, false); } }));
+    if (k === 'cubes') q.h.forEach((row, y) => row.forEach((_, x) => { for (const d of [-1, 1]) { const h = q.h.map(r => [...r]); h[y][x] += d; check({ h, t: h.map(r => r.map(n => Array.from({ length: Math.max(0, n) }, (_, z) => z % 3))) }, false); } if (q.h[y][x]) { const t = q.sol.t.map(r => r.map(a => [...a])); t[y][x][0] = 2; check({ h: q.h, t }, q.farben < 2); } }));
     if (k === 'hebel') { for (let d = 1; d <= 4; d++) check([d], false); for (let a = 1; a <= 4; a++) for (let b = 1; b <= 4; b++) check([a, b], a !== b && a + b === L.sum(q.left)); } });
   assert.ok(other > 100); });
 test('Die Hand kennt jeden Weg am Hebel', () => { assert.deepEqual(L.hebelWege({ left: [1, 4], k: 2 }), [[1, 4], [2, 3]]); for (const q of L.HEBEL) assert.ok(L.hebelWege(q).length); });

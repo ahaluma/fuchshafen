@@ -22,7 +22,8 @@ export const PRUEFER = {
   // Antwort: { z, e } Paletten und lose Kisten. Geladen wird bis goal, das Schild zeigt a + b, am Kai stehen b Kisten.
   cargo: (q, { z, e }) => ok(z * 10 + e - (q.kind === 'fill' ? q.goal : q.kind === 'join' ? q.a + q.b : q.b)),
   // Antwort: Höhen je Feld. Das Haus ist durch Bild oder Plan eindeutig bestimmt.
-  cubes: (q, h) => ({ ok: same(h, q.h), diff: sum(h.flat()) - sum(q.h.flat()) }),
+  /** Zeigt die Vorlage verschiedene Farben, müssen auch sie stimmen: a.t sind die Farben je Turm von unten nach oben. */
+  cubes: (q, a) => ({ ok: same(a.h, q.h) && (q.farben < 2 || a.h.every((r, y) => r.every((n, x) => Array.from({ length: n }, (_, z) => z).every(z => a.t[y][x][z] === z % 3)))), diff: sum(a.h.flat()) - sum(q.h.flat()) }),
   // Antwort: alle Bretter über dem Bach in beliebiger Aufteilung
   bach: (q, laid) => ok(sum(laid) - q.n),
   bruecken: (q, laid) => ok(sum(laid) - q.n),
@@ -68,7 +69,8 @@ export const cubes = (l, r = Math.random) => gebaut('cubes', () => {
     for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) { const lim = Math.min(top, y ? h[y - 1][x] : top, x ? h[y][x - 1] : top); h[y][x] = int(r, !x && !y ? top : 0, lim); }
     const n = sum(h.flat()), lo = [2, 3, 6, 9, 9][l], hi = [4, 7, 12, 18, 18][l];
     // Ab Stufe 4 steht statt des Bildes ein Plan von oben mit Zahlen, auf Stufe 5 dreht er sich
-    if (n >= lo && n <= hi) return { w, d, h, n, top, plan: l >= 3 ? 'zahlen' : 'bild', turn: l === 4 ? 1 : 0, sol: h.map(row => [...row]) };
+    // farben: So viele Farben zeigt das Bild, jedes Stockwerk hat seine eigene. Ein Zahlenplan zeigt keine.
+    if (n >= lo && n <= hi) return { w, d, h, n, top, plan: l >= 3 ? 'zahlen' : 'bild', farben: l >= 3 ? 0 : Math.min(3, Math.max(...h.flat())), turn: l === 4 ? 1 : 0, sol: { h: h.map(row => [...row]), t: h.map(row => row.map(n => Array.from({ length: n }, (_, z) => z % 3))) } };
   }
 });
 
