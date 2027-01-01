@@ -69,7 +69,7 @@ Grundlage sind Igels Heimweg (25 Fähigkeiten) und slides&ice. Hier steht, wo je
 | Den Fehler im Muster finden | Seerosenteich | Plankenbrücke | Spiegelinsel: Fehler im Muster |
 | Eine fertige Lösung prüfen | Kaninchen, Floß | – | Igelinsel: Stimmt das? (Möhren und Floß) |
 | Dinge verwandeln, rückwärts denken | – | Zaubermaschine | Spiegelinsel: Dinge verwandeln |
-| Gewicht, Inhalt | – | Waagen-Automat, Inhalt war geplant | Wasserinsel: Waage und Krug |
+| Gewicht, Inhalt | – | Waagen-Automat | Wasserinsel: Waage und Krug |
 | Zufall | – | Kugelbrücke | Strandinsel: Glücksbeutel |
 | Memory, Finde das Paar, Seifenblasen | Igels Haus | Spielhaus | Igelinsel: Spielhaus |
 | Rutschen | – | nach jedem Hindernis | Eisinsel: Rutsche |
