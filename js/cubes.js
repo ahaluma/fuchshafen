@@ -14,9 +14,9 @@ export class Cubes extends Puzzle {
   }
   sideW() { return 118; }
   get bunt() { return this.q.farben > 1; }
-  /** Nur die Farben aus dem Bild, darunter Hammer und Haken. */
+  /** Die Farben aus dem Bild, sonst ein roter Block. Darunter Hammer und Haken. */
   tools() {
-    const p = this.panel(), f = this.bunt ? this.q.farben : 0, cols = G.phone ? 1 : f + 2, rows = (f + 2) / cols, w = Math.min(p.w / cols, G.phone ? 99 : 92), h = Math.min(p.h / rows, 92), at = i => ({ x: p.cx + (i % cols - (cols - 1) / 2) * w, y: p.y + p.h / 2 + (Math.floor(i / cols) - (rows - 1) / 2) * h }), s = { w: w - 8, h: h - 8 };
+    const p = this.panel(), f = Math.max(1, this.q.farben), cols = G.phone ? 1 : f + 2, rows = (f + 2) / cols, w = Math.min(p.w / cols, G.phone ? 99 : 92), h = Math.min(p.h / rows, 92), at = i => ({ x: p.cx + (i % cols - (cols - 1) / 2) * w, y: p.y + p.h / 2 + (Math.floor(i / cols) - (rows - 1) / 2) * h }), s = { w: w - 8, h: h - 8 };
     const key = (id, i, on, act, art) => ({ id, ...at(i), ...s, act, draw: c => { box(c, -s.w / 2, -s.h / 2, s.w, s.h, 14, on ? '#ffe27a' : '#f3e6cc', on ? 5 : 2); art(c); } });
     return [...FARBEN.slice(0, f).map((_, i) => key('farbe' + i, i, !this.hammer && this.farbe === i, () => { this.farbe = i; this.hammer = false; }, c => { const a = Math.min(s.h * .42, s.w * .36); c.translate(0, a * .45); cubesArt(c, [[1]], a, { floor: false, tint: [[[i]]], line: 2 }); })),
       key('hammer', f, this.hammer, () => { this.hammer = !this.hammer; }, c => { const k = Math.min(s.w, s.h) / 86 * (1 + Math.sin(this.ruf * 20) * .15 * this.ruf); c.scale(k, k); hammer(c); }), { ...okBtn(at(f + 1).x, at(f + 1).y, Math.min(s.w, s.h) / 2, () => this.check()) }];
@@ -37,7 +37,7 @@ export class Cubes extends Puzzle {
   }
   update(dt) { this.wob = Math.max(0, this.wob - dt); this.ruf = Math.max(0, this.ruf - dt); if (this.schlag && (this.schlag.t += dt) > .35) this.schlag = null; if (this.won) this.roof = Math.min(1, this.roof + dt * 2); }
   hint(solve) { const g = this.geo(), q = this.q, at = (x, y) => { const [X, Y] = iso(x, y, this.h[y][x], q.w, q.d, g.a); return { x: g.x + X, y: g.y + Y }; }, on = id => { const b = this.tools().find(b => b.id === id); return { x: b.x, y: b.y }; };
-    if (!solve) return at(Math.floor(G.T / 3) % q.w, 0); for (let y = 0; y < q.d; y++) for (let x = 0; x < q.w; x++) { const d = this.falsch(x, y) ? -1 : q.h[y][x] - this.h[y][x], f = this.bunt ? this.h[y][x] % 3 : 0; if (!d) continue; if (d < 0) return this.hammer ? at(x, y) : on('hammer'); return this.bunt && (this.hammer || this.farbe !== f) ? on('farbe' + f) : this.hammer ? on('hammer') : at(x, y); } return on('ok'); }
+    if (!solve) return at(Math.floor(G.T / 3) % q.w, 0); for (let y = 0; y < q.d; y++) for (let x = 0; x < q.w; x++) { const d = this.falsch(x, y) ? -1 : q.h[y][x] - this.h[y][x], f = this.bunt ? this.h[y][x] % 3 : 0; if (!d) continue; if (d < 0) return this.hammer ? at(x, y) : on('hammer'); return this.hammer || this.farbe !== f ? on('farbe' + f) : at(x, y); } return on('ok'); }
   draw(c) {
     const g = this.geo(), q = this.q, s = clamp(g.a / 70, .45, .9); sky(c); spr(c, 'cloud', (G.T * 8 + G.W * .5) % (G.W + 240) - 120, g.ground * .3, .8);
     c.fillStyle = '#a4db7d'; c.fillRect(0, g.ground, G.W, G.H); c.fillStyle = '#8fcb68'; for (let i = 0; i < 24; i++) c.fillRect((i * 211) % G.W, g.ground + 20 + (i * 83) % Math.max(20, G.H - g.ground), 12, 4);
