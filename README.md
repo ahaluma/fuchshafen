@@ -67,7 +67,7 @@ Grundlage sind Igels Heimweg (25 Fähigkeiten) und slides&ice. Hier steht, wo je
 | Memory, Finde das Paar, Seifenblasen | Igels Haus | Spielhaus | Igelinsel: Spielhaus |
 | Rutschen | – | nach jedem Hindernis | Eisinsel: Rutsche |
 
-Noch nicht dabei: den Fehler in einem Muster finden, Dinge verwandeln (Farbe und Form), die Uhr, Gewicht und Inhalt aus slides&ice. Uhr, Gewicht und Inhalt kommen mit der Bahninsel und der Wasserinsel.
+Noch nicht dabei: den Fehler in einem Muster finden (beide Spiele), „Stimmt das?“, also eine fertige Lösung prüfen (Igels Heimweg), Dinge verwandeln (Farbe und Form), die Uhr, Gewicht und Inhalt (slides&ice). Uhr, Gewicht und Inhalt kommen mit der Bahninsel und der Wasserinsel.
 
 Spielhaus und Rutsche (`js/spielhaus.js`) sind Spielen ohne Aufgabe: keine Sterne, kein Lernstand, kein Verlieren. Der Igel passt sich beim Memory an das Kind an (`P.haus.memory`).
 
