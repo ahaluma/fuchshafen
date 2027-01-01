@@ -4,9 +4,10 @@ Mathe-Spielinseln für Kinder von 4 bis 10 Jahren. Jede Insel ist fast ein eigen
 
 | Insel | Worum es geht |
 | --- | --- |
+| Heimatinsel | Zuhause des Fuchses, ohne Aufgaben: Haus, Boote, Sterne, Freunde und Platz für alle Geschenke |
 | Igelinsel | Bach überbrücken (Zerlegen), Kaninchen füttern (Zählen), Floß (gleich viele), zwei Entdeckerorte für Größere |
 | Kisteninsel | Schiffe mit dem Kran beladen: Zehner und Einer, Ergänzen |
-| Bauinsel | Würfelhäuser nach Bild oder Zahlenplan: räumliches Denken |
+| Bauinsel | Würfelhäuser nach Bild oder Zahlenplan: räumliches Denken. Die Farben der Blöcke sind frei, der Hammer nimmt den obersten weg |
 
 ## Starten
 
@@ -20,6 +21,13 @@ Mathe-Spielinseln für Kinder von 4 bis 10 Jahren. Jede Insel ist fast ein eigen
 
 Alle Daten bleiben im Browser des Geräts (`localStorage`, Schlüssel `fuchshafen.v1`).
 
+## Heimatinsel (`js/heimat.js`, `js/sterne.js`)
+
+- Jede gelöste Aufgabe ist ein Stern. Sterne werden nicht gespeichert, sie sind die Summe aller `solved`. Ausgegeben werden sie nie.
+- Das Haus wächst bei 10, 25, 50, 90 und 150 Sternen, neue Boote gibt es ab 5 Sternen (`HOUSES` und `BOATS` in `js/logic.js`, neue Boote immer ans Ende).
+- Nahsicht folgt dem Fuchs, der blaue Knopf zeigt die ganze Insel. Aufstellen geht immer in der Fernsicht: Geschenk antippen, Platz antippen. `settle()` sucht den nächsten freien Platz, `makeRoom()` rückt zur Seite, was ein größeres Haus verdecken würde.
+- Ein Geschenk steht auf seiner Spielinsel und zusätzlich zu Hause.
+
 ## Aufgaben (`js/aufgaben.js`)
 
 Jede Aufgabe wird rückwärts gebaut: zuerst die Lösung (`sol`), daraus die Aufgabe. Der Prüfer (`PRUEFER`) kennt `sol` nicht und nimmt jede richtige Antwort an, egal wie sie entstanden ist. Eine neue Aufgabenart braucht beides: einen Erzeuger über `gebaut()` und einen Eintrag in `PRUEFER`.
@@ -30,7 +38,7 @@ Jede Aufgabe wird rückwärts gebaut: zuerst die Lösung (`sol`), daraus die Auf
 - Keine Uhr, kein Verlieren, keine Käufe. Fehler zeigt die Spielwelt selbst.
 - Zuerst für das Handy im Querformat, besonders iPhone im Browser. `G.phone` ist dann wahr: Tasten stehen rechts (`panel()`, `sideW()`), die Spielwelt (`G.W`) hat die volle Höhe und zeigt die Aufgabe aus der Nähe.
 - Hochkant bittet `js/geraet.js`, das Handy zu drehen, und erklärt die Drehsperre. „Quer spielen“ hält auf Android das Querformat fest, sonst wird das Bild quer gezeichnet. Auf Tablets liegen die Tasten unten.
-- Einfache Steuerung hat Vorrang: eine Geste (tippen), keine Werkzeuge zum Umschalten, jede Taste mindestens 48 px breit und hoch.
+- Einfache Steuerung hat Vorrang: eine Geste (tippen), Werkzeuge nur, wo sie etwas klarer machen (Farben und Hammer der Bauinsel), jede Taste mindestens 48 px breit und hoch.
 
 ## Sprachen (`js/texte.js`)
 
@@ -45,6 +53,6 @@ Später geht es über Cloudflare, wie in `ADD-A-GAME.txt` im Repo `website` besc
 ## Tests
 
 - `npm test`: Logik
-- `node test/spielen-hafen.cjs 667 325` und `node test/spielen-igel.cjs 390 664`: im Browser durchspielen (braucht Playwright), Bilder landen in `bilder/`
+- `node test/spielen-hafen.cjs 667 325`, `node test/spielen-igel.cjs 390 664` und `node test/spielen-heimat.cjs 667 325`: im Browser durchspielen (braucht Playwright), Bilder landen in `bilder/`
 
 Figuren, Töne und Zeichenstil stammen aus Fuchsinseln.

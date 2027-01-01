@@ -2,7 +2,7 @@
 import { FONT, rr, spr } from './art.js';
 import { sfx } from './audio.js';
 import { finish, giveUp, pick } from './lernen.js';
-import { pruefe, save, unlike } from './logic.js';
+import { pruefe, save, stars, unlike } from './logic.js';
 export const INK = '#24405a', PAPER = '#fffaf0', TAU = Math.PI * 2;
 /** full ist die ganze nutzbare Breite. Im Handy-Querformat (phone) liegt das Bedienfeld rechts, W ist dann nur die Spielwelt daneben. ox ist der Rand links neben der Kamera. */
 export const G = { full: 0, ox: 0, ir: 0, phone: false, get W() { return this.full - (this.scene?.side || 0); }, H: 0, T: 0, top: 0, bottom: 0, left: 0, right: 0, scene: null, P: null, wipe: null };
@@ -59,7 +59,7 @@ export class Puzzle extends Scene {
   /** Ob eine Antwort stimmt, entscheidet allein der Prüfer, nie der Vergleich mit der gebauten Lösung. */
   judge(answer) { return pruefe(this.kind, this.q, answer); }
   result() { return { l: this.level, review: this.review, misses: this.misses, shown: this.shown, sec: Math.min(600, (Date.now() - this.t0) / 1000) }; }
-  solvedNow() { G.P.first[this.kind] = 1; finish(G.P, this.kind, this.result(), Date.now()); save(); }
+  solvedNow() { G.P.first[this.kind] = 1; finish(G.P, this.kind, this.result(), Date.now()); save(); this.star = G.T; }
   quit() { if (this.level !== undefined && !this.won) { giveUp(G.P, this.kind, this.result(), Date.now()); save(); } this.done(null); }
   /** Breite des Bedienfelds rechts im Handy-Querformat, sonst 0. Dann liegt es unten. */
   get side() { return G.phone ? this.sideW() : 0; }
@@ -73,6 +73,7 @@ export class Puzzle extends Scene {
   tray(c) { if (G.phone) { c.fillStyle = PAPER; c.fillRect(G.W, 0, this.side + G.ir, G.H); path(c, 4, INK, [G.W, -4], [G.W, G.H + 4]); return; } const h = this.trayH, m = Math.min(16, G.W * .03); box(c, m, G.H - h + 4, G.W - 2 * m, h - G.bottom - 12, 24, PAPER, 0); }
   /** Zuerst zeigt die Hand nur, wo es weitergeht. Den richtigen Handgriff zeigt sie nach zwei Fehlversuchen oder langer Pause. */
   hand(c) {
+    if (this.star !== undefined) { const q = Math.min(1, (G.T - this.star) * 2.5), r = this.btnR(), x = G.left + r * 2 + 30, y = G.top + r + 12, k = 1 + Math.sin(q * Math.PI) * .6, n = String(stars(G.P)), f = r * .8; box(c, x - f * .7, y - f * .75, f * (1.7 + n.length * .62), f * 1.5, f * .75, INK, 0); spr(c, 'spark', x, y, r / 24 * k); c.font = `800 ${f}px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#ffd23f'; c.fillText(n, x + f * .65, y + f * .05); }
     const first = !G.P.first[this.kind], solve = this.misses >= 2 || this.idle > 24; if (this.busy || this.idle < (first ? 2.5 : this.misses >= 2 ? 4 : 9)) return;
     const p = this.hint(solve); if (!p) return; if (this.idle > 25) this.shown = true; spr(c, 'hand', p.x, p.y + Math.abs(Math.sin(G.T * 3)) * 14, size() * .8);
   }

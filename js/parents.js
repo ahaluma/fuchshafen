@@ -5,7 +5,7 @@ import { mastered, needsClass, pick, setProfile, suggest, week } from './lernen.
 import { installBox } from './geraet.js';
 import { openProfile } from './profil.js';
 import { LANGS, getLang, langs, setLang, t } from './texte.js';
-import { EVERY, IDS, ISLES, allGifts, fresh, save, store } from './logic.js';
+import { EVERY, IDS, ISLES, allGifts, fresh, save, store, stars } from './logic.js';
 const el = document.getElementById('parents');
 const btn = (t, f, c = '') => { const b = document.createElement('button'); b.textContent = t; b.className = c; b.onclick = f; return b; };
 const tag = (n, t, ...kids) => { const e = document.createElement(n); if (t) e.textContent = t; e.append(...kids); return e; };
@@ -19,6 +19,7 @@ function sheet(ask = false) {
   s.append(tag('h2', t('week')), tag('p', t('weekSum', w.n, w.days, w.clean)));
   const k = suggest(P, now); if (p) s.append(tag('p', t('next', NAME[k], pick(P, k, now).review)));
   s.append(tag('h2', t('state')));
+  s.append(tag('p', t('stars', stars(P), P.house + 1, P.boats)));
   for (const id of IDS) { s.append(tag('h3', t('gifts', t('isle')[id], allGifts(id).filter(k => P.bag[k]).length, allGifts(id).length))); for (const k of ISLES[id].skills) s.append(tag('p', t('skill', NAME[k], P[k].l + 1, t('step')[k][P[k].l], mastered(P, k), P[k].solved))); if (id === 'igel') s.append(tag('p', t('finds', P.found.bach.done, P.found.hebel.done))); s.append(tag('p', t('talk')[id])); }
   if (P.hist.length) { const l = tag('ul'); for (const h of P.hist.slice(-10).reverse()) l.append(tag('li', t('entry', new Date(h.t).toLocaleString(t('locale'), { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }), NAME[h.k], h.l + 1, h))); s.append(tag('h2', t('last')), l); }
   s.append(...installBox());

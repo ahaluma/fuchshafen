@@ -6,6 +6,7 @@ import { Cubes } from './cubes.js';
 import { G, drawParts, drawWipe, go, look } from './core.js';
 import { Bach, Bruecken, Floss, Hase, Hebel } from './igel.js';
 import { Unpack } from './gift.js';
+import { Heimat } from './heimat.js';
 import { Isle } from './isle.js';
 import { GIFTS, ISLES, load, save, store } from './logic.js';
 import { SeaMap, Shelf, Title } from './map.js';
@@ -13,13 +14,16 @@ import { checkTurn, offline, sideways } from './geraet.js';
 import { openParents } from './parents.js';
 import { openProfile } from './profil.js';
 import { setLang } from './texte.js';
+import { Harbor, Houses, Sky } from './sterne.js';
 import { loadGift } from './things.js';
 /** Neue Insel: hier eintragen, dazu ISLES in logic.js, LOOK in isle.js und ART in map.js. */
 const WORK = { cargo: Cargo, cubes: Cubes, bach: Bach, hase: Hase, floss: Floss, bruecken: Bruecken, hebel: Hebel };
 /** Geschenk eines Entdeckerorts, das gefunden, aber noch nicht ausgepackt ist. */
 const FIND = { bruecken: 'bach', hebel: 'hebel' }, open = k => { const f = FIND[k], g = f && ISLES.igel.gold[f]; return f && G.P.found[f].done && !G.P.bag[g] ? g : null; };
 const nav = {
-  start: at => store.P.profile ? nav.enter(at) : openProfile(() => nav.enter(at)), enter: at => { if (!store.P.profile) return nav.start(at); G.P = store.P; G.P.played = true; save(); go(() => nav.map(), at.x, at.y); },
+  start: at => store.P.profile ? nav.enter(at) : openProfile(() => nav.enter(at)), enter: at => { if (!store.P.profile) return nav.start(at); G.P = store.P; G.P.played = true; save(); go(() => nav.home(), at.x, at.y); },
+  /** Die Heimatinsel verbindet alles: Von hier fährt das Boot los, hier stehen Haus, Sterne und Geschenke. */
+  home: () => new Heimat({ title: () => go(() => nav.title()), map: (...at) => go(() => nav.map('heim'), ...at), sky: (...at) => go(() => new Sky(nav.home), ...at), harbor: (...at) => go(() => new Harbor(nav.home), ...at), houses: (...at) => go(() => new Houses(nav.home), ...at), shelf: () => go(() => new Shelf(nav.home, nav)) }),
   title: () => new Title(nav), parents: openParents, map: from => new SeaMap({ ...nav, shelf: () => go(() => new Shelf(() => nav.map(from), nav)) }, from),
   isle: (id, carry) => new Isle(id, { map: () => go(() => nav.map(id)), shelf: () => go(() => new Shelf(() => nav.isle(id), nav)), work: k => open(k) ? new Unpack(id, nav, open(k)) : new WORK[k](() => { save(); go(() => open(k) ? new Unpack(id, nav, open(k)) : nav.isle(id)); }), unpack: () => new Unpack(id, nav) }, carry),
 };

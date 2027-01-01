@@ -39,22 +39,25 @@ function hog(c, mood, x, y, s) {
 export const petArt = (c, k, mood, x, y, s) => k === 'igel' ? hog(c, mood, x, y, s) : spr(c, k + '-' + mood, x, y, s);
 /** Lage eines Feldes im Schrägbild: Mitte der Oberseite in Höhe z. */
 export const iso = (x, y, z, w, d, a) => [(x - y - (w - d) / 2) * a, (x + y - (w + d) / 2 + 1) * a / 2 - z * a * .9];
+/** Farben der Blöcke: oben, links, rechts. Ohne Auswahl hat jedes Stockwerk seine eigene der ersten drei. */
+export const FARBEN = [['#ff6b5e', '#c94a40', '#e65a4e'], ['#ffd23f', '#d9a91c', '#efbd2b'], ['#7ed957', '#4fae33', '#66c444'], ['#5aa9ff', '#2f74c9', '#438fe6'], ['#c08bff', '#8350c9', '#a06ce6'], ['#ff9ad0', '#cf5f9c', '#ea7db8']];
 /** Würfelhaus im Schrägbild, Mitte des Bodens bei 0,0. */
-export function cubesArt(c, h, a, { floor = true, roof = false, mark, tree, line = 2.5, grow = 1 } = {}) {
+export function cubesArt(c, h, a, { floor = true, roof = false, mark, tree, tint, line = 2.5, grow = 1 } = {}) {
   const d = h.length, w = h[0].length, top = (x, y, z) => { const [X, Y] = iso(x, y, z, w, d, a); return [[X, Y - a / 2], [X + a, Y], [X, Y + a / 2], [X - a, Y]]; };
   if (floor) for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) poly(c, '#e9cf9c', line, ...top(x, y, 0));
   if (tree) { const [X, Y] = iso(tree[0], tree[1], 0, w, d, a); spr(c, 'pine', X, Y + (tree[1] || tree[0] ? 0 : -a * .2), a / 62); }
   for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) {
-    const col = ['#ff6b5e', '#ffd23f', '#7ed957'];
     for (let z = 1; z <= h[y][x]; z++) {
-      const t = top(x, y, z), b = top(x, y, z - 1), k = (z - 1) % 3, D = ['#c94a40', '#d9a91c', '#4fae33'][k], M = ['#e65a4e', '#efbd2b', '#66c444'][k];
-      poly(c, D, line, t[3], t[2], b[2], b[3]); poly(c, M, line, t[2], t[1], b[1], b[2]); poly(c, col[k], line, ...t);
+      const t = top(x, y, z), b = top(x, y, z - 1), [O, D, M] = FARBEN[tint?.[y]?.[x]?.[z - 1] ?? (z - 1) % 3] || FARBEN[0];
+      poly(c, D, line, t[3], t[2], b[2], b[3]); poly(c, M, line, t[2], t[1], b[1], b[2]); poly(c, O, line, ...t);
       if (roof) { const m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], l = m(t[3], b[2]), r = m(t[2], b[1]), e = a * .2; poly(c, '#bfe6fa', line * .8, [l[0] - e, l[1] - e * 1.5], [l[0] + e, l[1] - e * .5], [l[0] + e, l[1] + e * 1.5], [l[0] - e, l[1] + e * .5]); poly(c, '#bfe6fa', line * .8, [r[0] - e, r[1] - e * .5], [r[0] + e, r[1] - e * 1.5], [r[0] + e, r[1] + e * .5], [r[0] - e, r[1] + e * 1.5]); }
     }
     if (roof && h[y][x]) { const t = top(x, y, h[y][x]), p = [t[0][0], t[0][1] + a * .5 - a * .8 * grow]; poly(c, '#6a5acd', line, t[3], t[2], p); poly(c, '#8a7bea', line, t[2], t[1], p); }
     const k = mark?.(x, y); if (k) { const [X, Y] = iso(x, y, h[y][x], w, d, a); dot(c, X, Y, a * .3, k === 'ok' ? '#7ed957' : PAPER, line); if (k === 'ok') path(c, a * .1, PAPER, [X - a * .13, Y], [X - a * .02, Y + a * .11], [X + a * .15, Y - a * .11]); else path(c, a * .1, '#e8435a', ...(k === 'auf' ? [[X - a * .13, Y + a * .05], [X, Y - a * .12], [X + a * .13, Y + a * .05]] : [[X - a * .13, Y - a * .05], [X, Y + a * .12], [X + a * .13, Y - a * .05]])); }
   }
 }
+/** Hammer, Mitte bei 0,0, etwa 60 groß. */
+export function hammer(c) { c.save(); c.rotate(.6); box(c, -5, -14, 11, 46, 5, '#c98f5e', 3); box(c, -25, -30, 44, 21, 6, '#8fa3b5', 3); box(c, 17, -27, 9, 15, 3, '#6b7f92', 3); c.restore(); }
 /** Plan von oben mit Zahlen, in derselben Schräglage wie die Baustelle. */
 export function planArt(c, h, a, tree) { const d = h.length, w = h[0].length; cubesArt(c, h.map(r => r.map(() => 0)), a); for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) { const [X, Y] = iso(x, y, 0, w, d, a); text(c, h[y][x], X, Y, a * .82); } if (tree) { const [X, Y] = iso(tree[0], tree[1], 0, w, d, a); spr(c, 'pine', X, Y, a / 62); } }
 /** Feld unter dem Finger, auch wenn man eine Seite des Turms trifft. Vordere Türme zuerst. */
