@@ -17,7 +17,7 @@ const solve=async(wrong)=>{for(let i=0;i<wrong;i++){await btn('ok');await W(200)
 for(const id of ['cargo','cubes']){const i=await pg.evaluate(id=>{const a=T.G.scene.at(id);return [a.x,a.y]},id);await tap(i);await at('Isle');
  for(let n=0;n<9;n++){
   // zum Arbeitsplatz laufen: bei Bedarf mehrmals tippen
-  for(let k=0;k<30&&(await name())==='Isle';k++){const p=await pg.evaluate(()=>{const s=T.G.scene;if(!s.px)return null;const [x,y]=s.px(330,.28);return [Math.max(8,Math.min(T.G.full-8,x)),y]});if(p&&!(await pg.evaluate(()=>T.G.wipe||T.G.scene.to?.act==='work')))await tap(p);await W(700)}
+  for(let k=0;k<30&&(await name())==='Isle';k++){const p=await pg.evaluate(()=>{const s=T.G.scene;if(!s.px)return null;const [x,y]=s.px(210,.28);return [Math.max(8,Math.min(T.G.full-8,x)),y]});if(p&&!(await pg.evaluate(()=>T.G.wipe||T.G.scene.to?.act==='work')))await tap(p);await W(700)}
   await until(()=>!T.G.wipe&&T.G.scene.kind).catch(()=>ok(w,0,'kein Arbeitsplatz'));await pg.evaluate(n=>{},n);
   if(id==='cubes'&&(n===1||n===6))await bauen();const r=await solve(n===5?2:0);if(w===390)console.log(id,n,r.join());if(n%3===2){await until(()=>T.G.gabe).catch(()=>ok(w,0,'kein Geschenk '+n));await W(130);await snap('geschenk'+id+n)}await at('Isle');
   if(n%3===2){ok(w,await pg.evaluate(([id,n])=>T.G.P.got[id]===(n+1)/3,[id,n]),'Geschenk fehlt '+n);await W(300);await snap('insel'+id+n);}}

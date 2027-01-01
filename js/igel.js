@@ -1,7 +1,7 @@
 // Igelinsel: Bach, Kaninchen und Floß für die Kleinen, dazu zwei Entdeckerorte für Größere.
 import { ROD, drawFox, num, spr } from './art.js';
 import { sfx } from './audio.js';
-import { G, INK, PAPER, box, burst, clamp, dot, ease, lerp, look, okBtn, oval, path, poly, sky, text, waves } from './core.js';
+import { G, INK, PAPER, box, burst, clamp, dot, ease, lerp, look, neu, okBtn, oval, path, poly, sky, text, waves } from './core.js';
 import { HEBEL, MACH, bach, bridgeKey, canFill, fills, floss, hase, hebelRandom, hebelWege, save, sum, ways } from './logic.js';
 import { Task, meadow } from './task.js';
 import { petArt } from './things.js';
@@ -63,7 +63,7 @@ export class Hase extends Task {
 }
 
 /* ---------- Stimmt das? Der Igel hat schon Möhren geholt ---------- */
-export class Stimmt extends Hase {
+class StimmtKiste extends Hase {
   constructor(done, task) { super(done, task, 'stimmt', MACH.stimmt); }
   /** Ohne Lösung zeigt die Hand nur, was möglich ist: eine dazu, eine weg oder der Haken. */
   hint(solve) { return solve ? super.hint(true) : this.tool(['ok', 'plus', 'minus'][Math.floor(G.T / 2) % 3]); }
@@ -81,7 +81,7 @@ class Raft extends Task {
   deck(c, f) { const g = this.raft(); c.save(); c.translate(g.x, g.y + Math.sin(G.T * 1.5) * 2); c.rotate(this.lean || 0); f(g); for (let i = -4; i < 4; i++) box(c, i * g.w / 4 + 1, 0, g.w / 4 - 2, 24, 9, i % 2 ? '#c07a4a' : '#a5673f', 3); box(c, -5, -14, 10, 38, 4, '#ffd23f', 3); c.restore(); }
 }
 export class Floss extends Raft {
-  constructor(done, task) { super('floss', done, floss, task); this.r = [...this.q.start]; this.still = 0; }
+  constructor(done, task, kind = 'floss', make = floss) { super(kind, done, make, task); this.r = [...this.q.start]; this.still = 0; }
   get live() { return this.q.live; }
   tools() { return this.tiles(this.q.sizes.map(v => ({ id: 'v' + v, act: () => this.add(v), draw: (c, w, h) => this.thing(c, v, 0, h * .34, Math.min(w / 70, h / 84)) })), this.live ? null : () => this.check()); }
   thing(c, v, x, y, s) { if (!this.q.blocks) return spr(c, 'mouse-smile', x, y, s * .58); const a = 46 * s, h = a * (.55 + v * .11); box(c, x - a / 2, y - h, a, h, 7, ROD[v], 3); dot(c, x, y - h / 2, a * .27, PAPER); num(c, v, x, y - h / 2, a * .42); }
@@ -99,6 +99,18 @@ export class Floss extends Raft {
     this.tray(c); if (this.won) { const t = this.q.blocks ? `${this.q.left.join(' + ')} = ${this.r.join(' + ')}` : `${sum(this.q.left)} = ${sum(this.r)}`; this.say(c, t); }
   }
 }
+
+/** Stimmt das? Auf dem Floß sitzen schon Mäuse auf beiden Seiten. Passt es, genügt der Haken. */
+class StimmtFloss extends Floss {
+  constructor(done, q) { super(done, { ...q, left: Array(q.n).fill(1), start: Array(q.da).fill(1), sizes: [1], live: false }, 'stimmt', MACH.stimmt); this.q.start = []; }
+  get diff() { return this.judge(sum(this.r)).diff; }
+  tools() { const [plus, ok] = super.tools(), minus = { id: 'minus', act: () => { if (this.r.length) { this.r.pop(); sfx.boing(); } else sfx.no(); }, draw: (c, w, h) => { const k = Math.min(w / 70, h / 84); c.globalAlpha = .8; this.thing(c, 1, -w * .12, h * .3, k * .8); c.globalAlpha = 1; path(c, 7, INK, [w * .14, 0], [w * .34, 0]); } }; return this.tiles([{ id: 'plus', act: plus.act, draw: (c, w, h) => this.thing(c, 1, 0, h * .34, Math.min(w / 70, h / 84)) }, minus], ok.act); }
+  hint(solve) { return this.tool(solve ? ['plus', 'ok', 'minus'][Math.sign(this.diff) + 1] : ['ok', 'plus', 'minus'][Math.floor(G.T / 2) % 3]); }
+  falsch() { return this.tool(this.diff ? 'ok' : 'plus'); }
+  draw(c) { super.draw(c); if (this.busy || this.won) return; const g = this.raft(), x = g.x, y = g.y - g.h * .42 + Math.sin(G.T * 2) * 3; box(c, x - 38, y - 20, 76, 40, 12, PAPER, 3); path(c, 6, '#35b36b', [x - 26, y], [x - 18, y + 9], [x - 4, y - 9]); text(c, '?', x + 19, y, 32); }
+}
+/** Mal steht die Möhrenkiste da, mal das Floß. */
+export function Stimmt(done, task) { const q = task || neu('stimmt'); return q.floss ? new StimmtFloss(done, q) : new StimmtKiste(done, q); }
 
 /* ---------- Entdeckerort Bach: alle verschiedenen Brücken finden ---------- */
 export class Bruecken extends Bach {

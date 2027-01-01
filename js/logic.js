@@ -1,6 +1,6 @@
 // Reine Logik: Stufen, Geschenke und Speicher. Die Aufgaben stehen in aufgaben.js. Kennt weder Bild noch Ton.
 import { torque, ways } from './aufgaben.js';
-import { ACHSEN, BEETE, RUNDEN, achse, alleBecher, becherKey, rundkurse, teiler } from './aufgaben-inseln.js';
+import { ACHSEN, AUGEN, BEETE, RUNDEN, UMFUELLEN, achse, alleBecher, becherKey, rundkurse, teiler, wuerfe } from './aufgaben-inseln.js';
 export * from './aufgaben.js';
 export * from './aufgaben-inseln.js';
 
@@ -14,7 +14,7 @@ export function learn(s, misses, shown, max) {
   return s;
 }
 /** Die letzten vier Aufgaben kommen nicht gleich wieder. */
-export function unlike(s, make) { let t, k; for (let i = 0; i < 30; i++) { t = make(); k = JSON.stringify([t.goal, t.a, t.h, t.n, t.left, t.start, t.k, t.ziel, t.seq, t.cells, t.price, t.form, t.hole, t.list?.map(f => f.k), t.b, t.g, t.d, t.m, t.v, t.p, t.sol, t.da, t.von, t.to]); if (!s.recent.includes(k)) break; } s.recent = [...s.recent, k].slice(-4); return t; }
+export function unlike(s, make) { let t, k; for (let i = 0; i < 30; i++) { t = make(); k = JSON.stringify([t.goal, t.a, t.h, t.n, t.left, t.start, t.k, t.ziel, t.seq, t.cells, t.price, t.form, t.hole, t.list?.map(f => f.k), t.b, t.g, t.d, t.m, t.v, t.p, t.sol, t.da, t.von, t.to, t.soll, t.teile, t.cols, t.terms, t.rein, t.floss]); if (!s.recent.includes(k)) break; } s.recent = [...s.recent, k].slice(-4); return t; }
 
 /* ---------- Inseln und ihre Geschenke ---------- */
 /** Jede Insel ist ein eigenes Spiel mit eigenen Geschenken. Das letzte ist golden, `set` ergibt zusammen etwas Großes. */
@@ -23,11 +23,13 @@ export const ISLES = {
   wald: { skills: ['sortier', 'blick', 'vogel', 'specht', 'wippe'], gifts: ['flag', 'teddy', 'lamp', 'crystal', 'ufo'], set: ['flag', 'teddy', 'lamp'] },
   strand: { skills: ['plan', 'treppe', 'platz', 'glueck'], gifts: ['ball', 'pearl', 'satellite', 'volcano', 'rocket'], set: ['ball', 'pearl', 'satellite'] },
   eis: { skills: ['weg', 'zahl', 'eis', 'maschine'], gifts: ['sled', 'snowman', 'campfire', 'tent', 'igloo'], set: ['sled', 'snowman', 'campfire'], gold: { sorten: 'gumball' } },
-  cargo: { skills: ['cargo'], gifts: ['loco', 'wagon', 'station', 'lantern', 'lighthouse'], set: ['loco', 'wagon', 'station'] },
-  cubes: { skills: ['cubes'], gifts: ['windmill', 'fountain', 'balloon', 'mailbox', 'carousel'], set: ['windmill', 'balloon', 'carousel'] },
+  cargo: { skills: ['cargo', 'stellen', 'schrift'], gifts: ['loco', 'wagon', 'station', 'lantern', 'lighthouse'], set: ['loco', 'wagon', 'station'] },
+  cubes: { skills: ['cubes', 'ansicht'], gifts: ['windmill', 'fountain', 'balloon', 'mailbox', 'carousel'], set: ['windmill', 'balloon', 'carousel'] },
   obst: { skills: ['beet', 'teilen', 'markt'], gifts: ['basket', 'pumpkin', 'hive', 'hammock', 'trampoline'], set: ['basket', 'pumpkin', 'hive'], gold: { beete: 'cake' } },
-  spiegel: { skills: ['spiegel', 'muster', 'form', 'fehler'], gifts: ['bench', 'kite', 'umbrella', 'telescope', 'sandcastle'], set: ['bench', 'kite', 'umbrella'], gold: { achsen: 'chestOpen' } },
+  spiegel: { skills: ['spiegel', 'muster', 'form', 'fehler', 'wandel'], gifts: ['bench', 'kite', 'umbrella', 'telescope', 'sandcastle'], set: ['bench', 'kite', 'umbrella'], gold: { achsen: 'chestOpen' } },
   bahn: { skills: ['uhr', 'gleis', 'fahrplan'], gifts: ['signal', 'glocke', 'koffer', 'bruecke', 'train'], set: ['signal', 'glocke', 'koffer'], gold: { runden: 'standuhr' } },
+  wasser: { skills: ['bruch', 'krug', 'waage'], gifts: ['seerose', 'kanne', 'ente', 'wasserrad', 'pond'], set: ['seerose', 'kanne', 'ente'], gold: { umfuellen: 'goldkrug' } },
+  krake: { skills: ['nim', 'rad', 'fang'], gifts: ['anker', 'muschel', 'coral', 'barrel', 'sub'], set: ['anker', 'muschel', 'coral'], gold: { augen: 'goldwuerfel' } },
 };
 export const IDS = Object.keys(ISLES), goldOf = i => Object.values(ISLES[i].gold || {}), allGifts = i => [...ISLES[i].gifts, ...goldOf(i)], GIFTS = IDS.flatMap(allGifts), RARE = IDS.flatMap(i => [ISLES[i].gifts.at(-1), ...goldOf(i)]);
 export const SKILLS = IDS.flatMap(i => ISLES[i].skills), solved = (P, id) => ISLES[id].skills.reduce((n, k) => n + P[k].solved, 0);
@@ -87,7 +89,7 @@ export function nextReward(P) { const n = stars(P); return [...BOATS.map(b => ({
 /** Die Insel ist ein großes, rundliches Feld um 0,0. HAUS ist der Fußpunkt des Hauses, FEST sind Stellen, an denen nichts stehen darf: x, y, Abstand. */
 export const LAND = { a: 950, b: 430 }, HAUS = { x: 0, y: -60 }, TUER = { x: 0, y: 40 }, STEG = { x: 900, y: 80 }, SCHUPPEN = { x: 730, y: -60 };
 /** Tierfreund jeder Insel. */
-export const FREUNDE = { igel: 'igel', wald: 'owl', strand: 'parrot', cargo: 'penguin', cubes: 'bear', eis: 'seal', obst: 'monkey', spiegel: 'turtle', bahn: 'cat' };
+export const FREUNDE = { igel: 'igel', wald: 'owl', strand: 'parrot', cargo: 'penguin', cubes: 'bear', eis: 'seal', obst: 'monkey', spiegel: 'turtle', bahn: 'cat', wasser: 'frog', krake: 'krake' };
 export const BAEUME = [['palm', 740, 285], ['pine', -760, -190], ['pine', -690, -240], ['tree', -850, -40], ['tree', 480, -270], ['palm', 640, -240], ['tree', -780, 190], ['tree', 400, 350], ['pine', -420, 360]];
 /** Rutsche und Dorf: Die letzten vier Häuser der Bauinsel stehen zu Hause. */
 /** Alles, was das Kind zu Hause aufstellen kann. Nichts davon stellt sich selbst hin. bau: das Haus von der Bauinsel, tier-…: Freunde, die nach der ersten Aufgabe ihrer Insel mitkommen. */
@@ -120,11 +122,11 @@ export const packed = P => DINGE.filter(k => anzahl(P, k) && !P.heim[k]);
 /* ---------- Spielstand ---------- */
 const KEY = 'fuchshafen.v1', OLD = 'fuchshafen.probe.v2';
 /** Es gibt genau ein Kind. profile sind Name, Alter und Klasse, hist der Spielverlauf, due die fälligen Wiederholungen. */
-export const fresh = (scarf = 0) => ({ profile: null, hist: [], due: {}, played: false, scarf, ...Object.fromEntries(SKILLS.map(k => [k, newSkill()])), got: Object.fromEntries(IDS.map(k => [k, 0])), found: { bach: { n: 2, list: [], done: false }, hebel: { i: 0, done: false }, sorten: { n: 3, list: [], done: false }, beete: { i: 0, list: [], done: false }, achsen: { i: 0, list: [], done: false }, runden: { i: 0, list: [], done: false } }, bag: {}, homes: [], farben: [], first: {}, haus: { memory: .5 }, heim: {}, pos: null, house: 0, hut: null, boats: 1, boat: 0 });
+export const fresh = (scarf = 0) => ({ profile: null, hist: [], due: {}, played: false, scarf, ...Object.fromEntries(SKILLS.map(k => [k, newSkill()])), got: Object.fromEntries(IDS.map(k => [k, 0])), found: { bach: { n: 2, list: [], done: false }, hebel: { i: 0, done: false }, sorten: { n: 3, list: [], done: false }, beete: { i: 0, list: [], done: false }, achsen: { i: 0, list: [], done: false }, runden: { i: 0, list: [], done: false }, umfuellen: { i: 0, done: false }, augen: { i: 0, list: [], done: false } }, bag: {}, homes: [], farben: [], first: {}, haus: { memory: .5 }, heim: {}, pos: null, house: 0, hut: null, boats: 1, boat: 0 });
 export const store = { sound: true, lang: 'de', P: fresh() };
 const skill = (s, max) => { const n = newSkill(); if (!s) return n; for (const k of ['l', 'streak', 'solved']) n[k] = Number.isInteger(s[k]) && s[k] >= 0 ? s[k] : 0; n.l = Math.min(n.l, max); n.fell = !!s.fell; n.recent = Array.isArray(s.recent) ? s.recent.slice(-4) : []; return n; };
 /** Entdeckungen. Kaputte Werte beginnen von vorne. */
-function found(f) { const b = f?.bach, n = [2, 3, 4, 5].includes(b?.n) ? b.n : 2, list = Array.isArray(b?.list) ? [...new Set(b.list)].filter(k => /^[1-5]+$/.test(k) && torque([...k].map(Number)) === n) : []; const s = f?.sorten, m = s?.n === 4 ? 4 : 3, cups = alleBecher(m).map(becherKey); const o = f?.beete, oi = [0, 1, 2].includes(o?.i) ? o.i : 0, reihen = teiler(BEETE[oi]); const x = f?.achsen, xi = [0, 1, 2].includes(x?.i) ? x.i : 0, A = ACHSEN[xi]; const g = f?.runden, gi = [0, 1, 2].includes(g?.i) ? g.i : 0, kurse = rundkurse(RUNDEN[gi]); return { runden: { i: gi, list: Array.isArray(g?.list) ? [...new Set(g.list)].filter(k => kurse.includes(k)) : [], done: !!g?.done }, achsen: { i: xi, list: Array.isArray(x?.list) ? [...new Set(x.list)].filter(j => A.w[j] !== undefined && achse(A.p, A.w[j])) : [], done: !!x?.done }, beete: { i: oi, list: Array.isArray(o?.list) ? [...new Set(o.list)].filter(k => reihen.includes(k)).sort((a, b) => a - b) : [], done: !!o?.done }, sorten: { n: m, list: Array.isArray(s?.list) ? [...new Set(s.list)].filter(k => cups.includes(k)) : [], done: !!s?.done }, bach: { n, list: list.length < ways(n) ? list : [], done: !!b?.done }, hebel: { i: Number.isInteger(f?.hebel?.i) && f.hebel.i >= 0 ? f.hebel.i : 0, done: !!f?.hebel?.done } }; }
+function found(f) { const b = f?.bach, n = [2, 3, 4, 5].includes(b?.n) ? b.n : 2, list = Array.isArray(b?.list) ? [...new Set(b.list)].filter(k => /^[1-5]+$/.test(k) && torque([...k].map(Number)) === n) : []; const s = f?.sorten, m = s?.n === 4 ? 4 : 3, cups = alleBecher(m).map(becherKey); const o = f?.beete, oi = [0, 1, 2].includes(o?.i) ? o.i : 0, reihen = teiler(BEETE[oi]); const x = f?.achsen, xi = [0, 1, 2].includes(x?.i) ? x.i : 0, A = ACHSEN[xi]; const g = f?.runden, gi = [0, 1, 2].includes(g?.i) ? g.i : 0, kurse = rundkurse(RUNDEN[gi]); const w = f?.augen, wi = [0, 1, 2].includes(w?.i) ? w.i : 0; return { umfuellen: { i: UMFUELLEN[f?.umfuellen?.i] ? f.umfuellen.i : 0, done: !!f?.umfuellen?.done }, augen: { i: wi, list: Array.isArray(w?.list) ? [...new Set(w.list)].filter(k => wuerfe(AUGEN[wi]).includes(k)) : [], done: !!w?.done }, runden: { i: gi, list: Array.isArray(g?.list) ? [...new Set(g.list)].filter(k => kurse.includes(k)) : [], done: !!g?.done }, achsen: { i: xi, list: Array.isArray(x?.list) ? [...new Set(x.list)].filter(j => A.w[j] !== undefined && achse(A.p, A.w[j])) : [], done: !!x?.done }, beete: { i: oi, list: Array.isArray(o?.list) ? [...new Set(o.list)].filter(k => reihen.includes(k)).sort((a, b) => a - b) : [], done: !!o?.done }, sorten: { n: m, list: Array.isArray(s?.list) ? [...new Set(s.list)].filter(k => cups.includes(k)) : [], done: !!s?.done }, bach: { n, list: list.length < ways(n) ? list : [], done: !!b?.done }, hebel: { i: Number.isInteger(f?.hebel?.i) && f.hebel.i >= 0 ? f.hebel.i : 0, done: !!f?.hebel?.done } }; }
 export function clean(raw, i = 0) {
   const f = fresh([0, 1, 2].includes(raw?.scarf) ? raw.scarf : i); if (!raw || typeof raw !== 'object') return f;
   const bag = {}; for (const k of GIFTS) if (raw.bag?.[k] > 0) bag[k] = Math.min(2, Math.floor(raw.bag[k]));
