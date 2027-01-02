@@ -39,7 +39,7 @@ export class Zahlen extends Task {
   down(X, Y) { if (this.busy) return; const i = (this.feldAt || []).findIndex(([x, y, w, h]) => Math.abs(X - x) < w / 2 + 8 && Math.abs(Y - y) < h / 2 + 8); if (i >= 0 && i !== this.akt) { this.akt = i; sfx.tap(); } }
   /** Rechnung mit Feldern, Mitte bei x,y. Jedes '_' ist ein Eingabefeld. */
   rechnung(c, teile, x, y, maxW, f = 40) {
-    const br = f => teile.map(t => t === '_' ? f * (.62 * Math.max(2, Math.min(this.stellen, 3)) + .5) : String(t).length * f * .6 + f * .3), ges = f => br(f).reduce((a, b) => a + b, 0); f = Math.min(f, f * maxW / ges(f)); const b = br(f), W = b.reduce((a, v) => a + v, 0), h = f * 1.35; box(c, x - W / 2 - 14, y - h / 2 - 6, W + 28, h + 12, 18, PAPER, 4); let X = x - W / 2, n = 0; this.feldAt = [];
+    const br = f => teile.map(t => t === '_' ? f * (.62 * Math.max(2, Math.min(this.stellen, this.breit ?? 3)) + .5) : String(t).length * f * .6 + f * .3), ges = f => br(f).reduce((a, b) => a + b, 0); f = Math.min(f, f * maxW / ges(f)); const b = br(f), W = b.reduce((a, v) => a + v, 0), h = f * 1.35; box(c, x - W / 2 - 14, y - h / 2 - 6, W + 28, h + 12, 18, PAPER, 4); let X = x - W / 2, n = 0; this.feldAt = [];
     teile.forEach((t, i) => { const m = X + b[i] / 2; if (t === '_') { const on = n === this.akt && !this.busy; this.feldAt[n] = [m, y, b[i] - 8, h - 4]; box(c, m - b[i] / 2 + 4, y - h / 2 + 2, b[i] - 8, h - 4, 11, on ? '#ffe27a' : '#fff', on ? 4 : 2.5); text(c, this.e[n], m, y, f); n++; } else text(c, t, m, y, f); X += b[i]; });
   }
 }

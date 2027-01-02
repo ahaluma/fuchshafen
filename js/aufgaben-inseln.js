@@ -1,7 +1,7 @@
 // Aufgaben der weiteren Inseln, nach derselben Regel: zuerst die Lösung (sol), daraus die Aufgabe, und ein Prüfer, der sol nicht kennt.
 // Jede Art hat fünf Stufen, im Code 0 bis 4.
 import * as F from './aufgaben-fuchs.js';
-import { PRUEFER, gebaut, int, pickOf, sum } from './aufgaben.js';
+import { PRUEFER, cubes, gebaut, int, pickOf, sum } from './aufgaben.js';
 const ok = d => ({ ok: d === 0, diff: d });
 const ja = b => ({ ok: !!b, diff: b ? 0 : 1 });
 export const mische = (a, r) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = int(r, 0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -110,7 +110,7 @@ export const achse = (p, grad) => { const a = grad * Math.PI / 90, c = Math.cos(
 
 /* ---------- Igelinsel: Stimmt das? ---------- */
 /** Der Igel hat schon Möhren geholt (da). Das Kind prüft und ändert nur, wenn es nicht passt. show wie bei den Kaninchen, teile: Auf dem Schild steht eine Rechnung. */
-art('stimmt', (l, r) => { const sol = int(r, ...[[2, 3], [4, 6], [3, 5], [4, 9], [5, 9]][l]), a = int(r, 1, sol - 1), da = clampDa(sol + pickOf(r, l < 3 ? [-1, 0, 1] : [-2, -1, 0, 0, 1, 2])); return { n: sol, da, show: ['da', 'da', 'kurz', 'zahl', 'zahl'][l], ...(l === 4 ? { teile: [a, sol - a] } : {}), sol }; }, (q, n) => ok(n - q.n));
+art('stimmt', (l, r) => { const sol = int(r, ...[[2, 3], [4, 6], [3, 5], [4, 9], [5, 9]][l]), a = int(r, 1, sol - 1), da = clampDa(sol + pickOf(r, l < 3 ? [-1, 0, 1] : [-2, -1, 0, 0, 1, 2])); return { n: sol, da, show: ['da', 'da', 'kurz', 'zahl', 'zahl'][l], ...(r() < .4 ? { floss: true } : l === 4 ? { teile: [a, sol - a] } : {}), sol }; }, (q, n) => ok(n - q.n));
 
 export const NEU = Object.keys(MACH);
 
@@ -186,3 +186,96 @@ art('gleis', (l, r) => {
 }, (q, a) => a.every(v => q.stuecke.includes(v)) ? ok(sum(a) - q.n) : ja(false));
 /** Entdeckerort: n Schienen zu einem rechteckigen Rundkurs legen. Welche Rechtecke gehen? Gemerkt wird die kurze Seite. */
 export const RUNDEN = [8, 12, 16], rundkurse = n => Array.from({ length: Math.floor(n / 4) }, (_, i) => i + 1);
+
+/* ---------- Wasserinsel ---------- */
+/** Wasserwerk aus Fuchsinseln. Antwort: Teile im Rohr (fill), der Bruch des vollsten Fasses (tanks), der fehlende Bruch (rest) oder eine Zahl (part). */
+art('bruch', (l, r) => { const q = fein(r, [[0, 1], [2, 3], [4], [5, 6], [7, 8, 9]], l, F.water); return { ...q, sol: q.mode === 'tanks' ? q.tanks[2] : q.mode === 'rest' ? [q.need, q.d] : q.need }; }, (q, a) => {
+  if (q.mode === 'tanks') return ja(q.tanks.every(([x, y]) => x * a[1] <= a[0] * y) && q.tanks.some(([x, y]) => x === a[0] && y === a[1])); if (q.mode === 'rest') return ja(a[1] === q.d && q.have + a[0] === q.d); const [[x, y], z] = q.terms; if (q.mode === 'part') return ok(a * y - x * q.n);
+  return z ? ok(a * y * z[1] - q.d * (x * z[1] + (q.op === '-' ? -1 : 1) * z[0] * y)) : ok(a * y - x * q.d);
+});
+/** Messen mit Litern und Gewichten. v: Stücke, n: ihre Namen, s: die gesuchte Menge als Schild, m: höchstens so viele von jedem. */
+const komma = (v, e) => `${String(v).replace('.', ',')} ${e}`, teil = (g, a, A, e) => [g >= a ? `${Math.floor(g / a)} ${A}` : '', g % a ? `${g % a} ${e}` : ''].filter(Boolean).join(' ');
+const VIERTEL = { 0: '', 25: '¼', 50: '½', 75: '¾' }, gemischt = (g, e) => `${Math.floor(g / 100) || ''}${g >= 100 && g % 100 ? ' ' : ''}${VIERTEL[g % 100]} ${e}`;
+const MASSE = {
+  krug: [
+    [{ v: [5, 2, 1], n: ['5 l', '2 l', '1 l'], m: [1, 1, 1], s: g => `${g} l` }],
+    [{ v: [100, 50], n: ['1 l', '½ l'], m: [3, 3], s: g => gemischt(g, 'l') }],
+    [{ v: [1000, 500, 100], n: ['1 l', '500 ml', '100 ml'], m: [2, 1, 3], s: g => teil(g, 1000, 'l', 'ml') }],
+    [{ v: [100, 50, 25], n: ['1 l', '500 ml', '250 ml'], m: [2, 1, 1], s: g => gemischt(g, 'l') }],
+    [{ v: [1000, 500, 100], n: ['1 l', '500 ml', '100 ml'], m: [2, 1, 3], s: g => komma(g / 1000, 'l') }, { v: [500, 100, 50], n: ['500 ml', '100 ml', '50 ml'], m: [1, 3, 1], s: g => komma(g / 1000, 'l') }],
+  ],
+  waage: [
+    [{ v: [5, 2, 1], n: ['5 kg', '2 kg', '1 kg'], m: [1, 1, 1], s: g => `${g} kg` }],
+    [{ v: [10, 5, 1], n: ['10 kg', '5 kg', '1 kg'], m: [2, 1, 3], zwei: true, s: g => `${g} kg` }],
+    [{ v: [500, 100, 50], n: ['500 g', '100 g', '50 g'], m: [1, 3, 1], s: g => `${g} g` }],
+    [{ v: [1000, 500, 50], n: ['1 kg', '500 g', '50 g'], m: [2, 1, 3], s: g => teil(g, 1000, 'kg', 'g') }],
+    [{ v: [1000, 500, 100], n: ['1 kg', '500 g', '100 g'], m: [2, 1, 3], s: g => komma(g / 1000, 'kg') }, { v: [1000, 500, 100], n: ['1 t', '500 kg', '100 kg'], m: [2, 1, 3], s: g => komma(g / 1000, 't') }],
+  ],
+};
+for (const k of ['krug', 'waage']) art(k, (l, r) => {
+  const M = pickOf(r, MASSE[k][l]); let sol; do sol = M.v.flatMap((v, i) => Array(int(r, 0, M.m[i])).fill(v)); while (sol.length < 2 || sol.length > 6 || new Set(sol).size < 2); const n = sum(sol), a = M.zwei ? int(r, 1, n - 1) : 0;
+  return { n, schild: M.zwei ? [M.s(a), M.s(n - a)] : [M.s(n)], stuecke: M.v, namen: M.n, ...(M.zwei ? { a } : {}), sol };
+}, (q, a) => a.every(v => q.stuecke.includes(v)) ? ok(sum(a) - q.n) : ja(false));
+/** Entdeckerort: Mit zwei Krügen ohne Striche genau z Liter abmessen. */
+export const UMFUELLEN = [{ a: 5, b: 3, z: 2 }, { a: 5, b: 3, z: 4 }, { a: 7, b: 4, z: 5 }];
+/** Ein Handgriff: fa, fb füllen, ea, eb leeren, ab, ba umgießen. */
+export function giess(q, [x, y], z) { const k = z === 'ab' ? Math.min(x, q.b - y) : z === 'ba' ? Math.min(y, q.a - x) : 0; return { fa: [q.a, y], fb: [x, q.b], ea: [0, y], eb: [x, 0], ab: [x - k, y + k], ba: [x + k, y - k] }[z]; }
+/** Kürzester Weg vom Stand s zum Ziel, als Handgriffe. */
+export function giessWeg(q, s = [0, 0]) { const todo = [[s, []]], seen = new Set([s.join()]); while (todo.length) { const [p, w] = todo.shift(); if (p.includes(q.z)) return w; for (const z of ['fa', 'fb', 'ab', 'ba', 'ea', 'eb']) { const n = giess(q, p, z), k = n.join(); if (!seen.has(k)) { seen.add(k); todo.push([n, [...w, z]]); } } } return null; }
+
+/* ---------- Krakeninsel ---------- */
+/** Perlen nehmen: abwechselnd 1 bis k, wer die letzte nimmt, gewinnt. Gebaut vom letzten Zug aus rückwärts. klug: Der Krake spielt so gut er kann. Antwort: alle Züge, das Kind beginnt. */
+art('nim', (l, r) => { const k = [2, 2, 3, 3, 4][l], runden = [pickOf(r, [1, 2]), pickOf(r, [2, 3]), pickOf(r, [1, 2]), pickOf(r, [2, 3, 4]), pickOf(r, [3, 4])][l], sol = [int(r, 1, k)]; for (let i = 0; i < runden; i++) { const x = int(r, 1, k); sol.unshift(k + 1 - x, x); } return { n: sum(sol), k, klug: l > 0, sol }; }, (q, a) => ja(a.length % 2 === 1 && a.every(v => v >= 1 && v <= q.k) && sum(a) === q.n));
+/** Sicherer Zug: danach bleibt ein Vielfaches von k + 1 übrig. Gibt es keinen, 0. */
+export const nimZug = (rest, k) => rest % (k + 1);
+/** Glücksrad: Felder vergolden, bis die Chance stimmt. soll: sicher, nie, mehr, weniger, halb oder ein Bruch [a, b]. Antwort: je Feld true oder false. */
+art('rad', (l, r) => {
+  const gold = (n, g) => mische(Array.from({ length: n }, (_, i) => i < g), r); let n, g, soll;
+  if (l === 0) { n = int(r, 4, 6); soll = pickOf(r, ['sicher', 'nie']); g = soll === 'sicher' ? n : 0; } else if (l === 1) { n = int(r, 5, 8); soll = pickOf(r, ['mehr', 'weniger']); g = soll === 'mehr' ? int(r, Math.floor(n / 2) + 1, n - 1) : int(r, 1, Math.ceil(n / 2) - 1); } else if (l === 2) { n = 2 * int(r, 2, 5); soll = 'halb'; g = n / 2; }
+  else { const b = pickOf(r, l === 3 ? [3, 4, 5, 6, 8] : [2, 3, 4, 5]), a = int(r, 1, b - 1), m = l === 3 ? 1 : int(r, 2, b > 3 ? 2 : 4); n = b * m; g = a * m; soll = [a, b]; }
+  const sol = gold(n, g); let start; do start = gold(n, int(r, 0, n)); while (radOk({ n, soll }, start)); return { n, soll, start, sol };
+}, (q, a) => ja(a.length === q.n && radOk(q, a)));
+function radOk({ n, soll }, a) { const g = a.filter(Boolean).length, h = n - g; return soll === 'sicher' ? !h : soll === 'nie' ? !g : soll === 'mehr' ? g > h && h > 0 : soll === 'weniger' ? g < h && g > 0 : soll === 'halb' ? g === h : g * soll[1] === n * soll[0]; }
+/** Fischfang aus Fuchsinseln. Antwort: wie viele Fische jede der drei Säulen zeigt. */
+art('fang', (l, r) => { const q = fein(r, [[0, 1], [2, 3], [4, 5], [6], [7]], l, F.chart); return { ...q, sol: q.cols.map(c => c.v) }; }, (q, a) => {
+  const c = q.cols; if (a.some((v, i) => v < 0 || v % q.unit || !c[i].open && v !== c[i].v)) return ja(false); if (q.show === 'level') return ja(a.every(v => v === a[0]) && sum(a) === sum(c.map(c => c.from)));
+  return q.show === 'mean' ? ok(sum(a) - 3 * q.mean) : q.show === 'sum' ? ok(sum(a) - q.total) : q.show === 'minus' ? ok(a[2] - a[0] + a[1]) : ja(a.every((v, i) => v === c[i].v));
+});
+/** Entdeckerort: Auf wie viele Arten zeigen ein roter und ein blauer Würfel zusammen n Augen? */
+export const AUGEN = [4, 5, 7], wuerfe = n => Array.from({ length: 6 }, (_, i) => i + 1).filter(a => n - a >= 1 && n - a <= 6).map(a => `${a}${n - a}`);
+
+/* ---------- Kisteninsel: große Zahlen ---------- */
+const ganz = (r, k) => [int(r, 1, 9), ...Array.from({ length: k - 1 }, () => int(r, 0, 9))], wert = z => z.reduce((a, v) => a * 10 + v, 0);
+/** Stellenwerte: teile sind [Wert, Anzahl], zuletzt ist n auf den Stellenwert rund zu runden. */
+art('stellen', (l, r) => {
+  if (l === 4) { const rund = pickOf(r, [10, 100, 1000]), k = String(rund).length + int(r, 1, 2), sol = int(r, Math.ceil(10 ** (k - 1) / rund) + 1, 10 ** k / rund - 1) * rund; let n; do n = sol + int(r, -rund / 2, rund / 2 - 1); while (n === sol); return { n, rund, sol }; }
+  let z; do z = ganz(r, [2, 3, 4, int(r, 5, 6)][l]); while (z.filter(Boolean).length < 2 || l && l < 3 && !z.includes(0) && r() < .6); const teile = z.map((v, i) => [10 ** (z.length - 1 - i), v]).filter(t => t[1]); return { teile: l ? mische(teile, r) : teile, sol: wert(z) };
+}, (q, a) => q.rund ? ok(a - Math.floor(q.n / q.rund + .5) * q.rund) : ok(a - sum(q.teile.map(([w, v]) => w * v))));
+/** Schriftlich rechnen. Gebaut aus dem Ergebnis: Plus und Minus zerlegen es, beim Malnehmen steht der Faktor zuerst fest. */
+const uebertrag = (a, b) => { let c = 0, n = 0; while (a || b) { c = a % 10 + b % 10 + c > 9 ? 1 : 0; n += c; a = Math.floor(a / 10); b = Math.floor(b / 10); } return n; };
+art('schrift', (l, r) => {
+  for (;;) {
+    if (l === 3) { const b = int(r, 2, 9), a = int(r, 102, 999), sol = a * b; return { a, b, op: '·', sol }; }
+    const g = l === 4 ? int(r, 10000, 999999) : int(r, 210, 999), b = l === 4 ? int(r, 1000, Math.max(1001, g - 1000)) : int(r, 101, g - 101), a = g - b, u = uebertrag(a, b); if (a < 100 || (l === 0 ? u : !u)) continue; if (l === 2 || l === 4 && r() < .5) return { a: g, b, op: '−', sol: a }; return { a, b, op: '+', sol: g };
+  }
+}, (q, n) => ok(n - (q.op === '+' ? q.a + q.b : q.op === '−' ? q.a - q.b : q.a * q.b)));
+
+/* ---------- Bauinsel: Ansichten ---------- */
+/** Umriss eines Würfelhauses von links vorne oder rechts vorne, als Höhen von links nach rechts. */
+export const ansicht = (h, seite) => seite === 'l' ? h[0].map((_, x) => Math.max(...h.map(z => z[x]))) : h.map(z => Math.max(...z)).reverse();
+art('ansicht', (l, r) => { for (;;) {
+  const { h } = cubes(Math.min(3, l + (l < 3 ? 1 : 0)), r), seite = l ? pickOf(r, ['l', 'r']) : 'l', sol = ansicht(h, seite), top = Math.max(...sol), nah = [ansicht(h, seite === 'l' ? 'r' : 'l'), [...sol].reverse(), ...sol.flatMap((v, i) => [-1, 1].map(d => sol.map((w, j) => i === j ? w + d : w)))].filter(a => a.length === sol.length && a.every(v => v >= 0 && v <= top + 1) && Math.max(...a) > 0), andere = [...new Set(mische(nah, r).map(String))].filter(a => a !== String(sol)).slice(0, 2).map(a => a.split(',').map(Number)); if (andere.length < 2) continue;
+  return { h, seite, bunt: l < 3, wahl: mische([sol, ...andere], r), sol };
+} }, (q, a) => ja(String(a) === String(ansicht(q.h, q.seite))));
+
+/* ---------- Spiegelinsel: Dinge verwandeln, aus slides&ice ---------- */
+/** Was die Maschinen m der Reihe nach aus einem Ding machen. Jede ändert ein Merkmal: f Farbe, k Form, g Größe. */
+export const wandle = (d, m) => m.reduce((d, x) => ({ ...d, ...x }), d);
+const gleichDing = (a, b) => a.f === b.f && a.k === b.k && a.g === b.g;
+art('wandel', (l, r) => {
+  const F4 = [0, 1, 2, 3], K = ['kreis', 'dreieck', 'quadrat', 'sechseck'], neu = (m, alt) => m === 'f' ? { f: pickOf(r, F4.filter(v => v !== alt.f)) } : m === 'k' ? { k: pickOf(r, K.filter(v => v !== alt.k)) } : { g: 1 - alt.g }, rein = { f: pickOf(r, F4), k: pickOf(r, K), g: l ? int(r, 0, 1) : 1 };
+  const art = mische(['f', 'k', 'g'], r), m = (l === 0 ? ['f'] : l === 1 ? [pickOf(r, ['k', 'g'])] : l === 3 ? [art[0]] : art.slice(0, 2)).map(x => neu(x, rein)), raus = wandle(rein, m);
+  if (l < 3) { const falsch = [rein, ...m.slice(1).map((_, i) => wandle(rein, [m[i]])), ...['f', 'k', 'g'].map(x => ({ ...raus, ...neu(x, raus) }))].filter((d, i, a) => !gleichDing(d, raus) && a.findIndex(e => gleichDing(d, e)) === i); return { rein, m, raus: null, wahl: mische([raus, ...falsch.slice(0, 2)], r), sol: raus }; }
+  const i = int(r, 0, m.length - 1), sol = m[i], falsch = []; while (falsch.length < 2) { const x = falsch.length ? neu(pickOf(r, ['f', 'k']), rein) : neu(Object.keys(sol)[0] === 'g' ? 'k' : Object.keys(sol)[0], raus); if (![sol, ...falsch, ...m].some(y => JSON.stringify(x) === JSON.stringify(y))) falsch.push(x); }
+  return { rein, m: m.map((x, j) => j === i ? null : x), raus, wahl: mische([sol, ...falsch], r), sol };
+}, (q, a) => ja(q.raus ? gleichDing(wandle(q.rein, q.m.map(x => x || a)), q.raus) : gleichDing(wandle(q.rein, q.m), a)));

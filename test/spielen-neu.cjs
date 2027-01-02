@@ -7,18 +7,24 @@ await pg.goto(`http://localhost:${port}/?test=6`);await until(()=>window.T);let 
 const play=async(lim=9000)=>{for(const end=Date.now()+lim;Date.now()<end;){if(await E(()=>!!T.G.gabe&&!T.G.gabe.foto&&(T.G.gabe.foto=1))){await W(130);await snap('geschenk'+(await E(()=>T.G.gabe?.k)))}const s=await E(()=>{const s=T.G.scene;return T.fin||(!s.hint||T.G.wipe)?'fin':s.busy||s.drop?'wait':s.hint(true)});if(s==='fin')return true;if(s==='wait'||!s){await W(30);continue}ok(s.x>0&&s.x<VW&&s.y>0&&s.y<VH,'Hand außerhalb '+JSON.stringify(s));await tap(s);await W(40)}return false};
 const fresh=async(k,l)=>{await E(([k,l])=>{T.fin=null;if(l!=null){T.G.P[k].l=l;T.G.P[k].fell=false}T.G.scene=new T.WORK[k](r=>{T.fin=r||'null'})},[k,l])};
 // Messen, Zufall, Strategie und große Zahlen: je Art alle fünf Stufen, einmal richtig und einmal erst falsch
-const KINDS=(process.argv[4]||'uhr,gleis,fahrplan').split(','),FIND={bahn:['runden']},INSEL={bahn:['uhr','gleis','fahrplan']};
+const KINDS=(process.argv[4]||'uhr,gleis,fahrplan,krug,waage,bruch,nim,rad,fang,stellen,schrift,ansicht,wandel,stimmt').split(','),FIND={bahn:['runden'],wasser:['umfuellen'],krake:['augen']},INSEL={bahn:['uhr','gleis','fahrplan'],wasser:['krug','waage','bruch'],krake:['nim','rad','fang'],cargo:['stellen','schrift'],cubes:['ansicht'],spiegel:['wandel']};
 const falsch=()=>{const s=T.G.scene,q=s.q;if(s.busy)return null;if(s.falsch)return s.falsch();
  if(s.kind==='uhr'||s.kind==='fahrplan'){if(q.wahl)return s.L.at[q.wahl.findIndex(v=>!s.judge(v).ok)];if(!s.moved)return s.L.groups[0].on;return s.judge(s.at).ok?s.L.groups[0].on:s.L.ok}
- if(s.kind==='gleis'){if(s.einzeln)return s.stapel.find(p=>p.v!==q.n);return s.stapel[0]}return null};
+ if(s.kind==='gleis'){if(s.einzeln)return s.stapel.find(p=>p.v!==q.n);return s.stapel[0]}
+ if(q.wahl){const i=q.wahl.findIndex((v,i)=>!s.ab.includes(i)&&!s.judge(v).ok);return s.tool('w'+i)}
+ if(s.kind==='stellen')return s.tool(s.e[0]?'ok':'n'+(String(s.loesung())[0]==='9'?8:9));
+ if(s.kind==='stimmt')return s.tool(s.n===q.n?'plus':'ok');
+ if(s.kind==='bruch'){if(q.mode!=='fill')return s.L.at[s.picks.findIndex(v=>!s.right(v))];const w=q.need===1?2:1;return s.at===w?s.L.ok:{x:s.L.px+(w-.5)*s.L.pw/q.d,y:s.L.py+s.L.ph/2}}
+ if(s.kind==='fang'){if(q.show==='level'){const g=s.L.groups,a=q.cols.findIndex((c,i)=>s.h[i]>1),d=s.h.map((h,i)=>h-q.cols[i].from);if(d.every(v=>!v)){window.T.ab=s.h.indexOf(Math.max(...s.h));return g[T.ab].less}const sm=d.reduce((a,b)=>a+b);return sm<0?g[(T.ab+1)%3].more:s.L.ok}const i=q.cols.findIndex(c=>c.open);return s.h[i]===1&&q.cols[i].v!==q.unit||s.h[i]===2?s.L.ok:s.L.groups[i].more}return null};
 for(const k of KINDS)for(let l=0;l<5;l++)for(const wrong of [0,1]){await fresh(k,l);await until(()=>!T.G.wipe);await W(250);if(!wrong)await snap(`${k}${l}`);const n=await E(k=>T.G.P[k].solved,k);
- if(wrong){for(let i=0;i<30&&!await E(()=>T.G.scene.misses);i++){if(await E(()=>!!T.G.scene.won))break;const p=await E(falsch);if(p)await tap(p);await W(60)}await snap(`falsch-${k}${l}`);if(!await E(()=>!!T.G.scene.won))ok(await E(()=>T.G.scene.misses>=1),`${k} ${l} falsch nicht erkannt`);await W(60)}
+ if(wrong){for(let i=0;i<60&&!await E(()=>T.G.scene.misses);i++){if(await E(()=>!!T.G.scene.won))break;const p=await E(falsch);if(p)await tap(p);await W(60)}await snap(`falsch-${k}${l}`);if(!await E(()=>!!T.G.scene.won))ok(await E(()=>T.G.scene.misses>=1),`${k} ${l} falsch nicht erkannt`);await W(60)}
  const q=await E(()=>JSON.stringify(T.G.scene.q));ok(await play(16000),`${k} ${l} ungelöst ${q}`);ok(await E(k=>T.G.P[k].solved,k)===n+1,`${k} ${l} zählt falsch`)}
 if(!process.argv[4]){const isle=()=>until(()=>!T.G.wipe&&!T.G.gabe&&T.G.scene.constructor.name==='Isle').catch(async()=>ok(0,'nicht zurück '+await E(()=>[T.G.scene.constructor.name,T.G.scene.kind].join())));
 await E(()=>{T.fin=null;const P=T.G.P;for(const k in T.WORK)if(P[k]?.recent)Object.assign(P[k],{l:0,solved:0,streak:0,recent:[]})});
-for(const id in INSEL){for(const k of FIND[id])for(let i=0;i<4;i++){const alt=await E(k=>T.G.P.found[k].done,k);if(alt)break;await E(id=>{T.G.scene=T.nav.isle(id)},id);await W(200);if(!i)await snap('insel-'+id);await E(([id,k])=>T.G.scene.arrive(k),[id,k]);await until(()=>!T.G.wipe&&T.G.scene.constructor.name!=='Isle');await W(250);await snap(`${k}-${i}`);ok(await play(20000),k+' endet nicht');await isle();await snap(`${k}-${i}-danach`)}
- for(const k of FIND[id])ok(await E(k=>T.G.P.found[k].done,k),k+' nicht gefunden');
+for(const id in INSEL){await E(id=>{T.G.scene=T.nav.isle(id)},id);await W(300);await snap('insel-'+id);await E(()=>{const s=T.G.scene;s.x=s.w-200});await W(700);await snap('insel2-'+id);
+ for(const k of FIND[id]||[])for(let i=0;i<4;i++){const alt=await E(k=>T.G.P.found[k].done,k);if(alt)break;await E(id=>{T.G.scene=T.nav.isle(id)},id);await W(200);await E(([id,k])=>T.G.scene.arrive(k),[id,k]);await until(()=>!T.G.wipe&&T.G.scene.constructor.name!=='Isle');await W(250);await snap(`${k}-${i}`);ok(await play(20000),k+' endet nicht');await isle();await snap(`${k}-${i}-danach`)}
+ for(const k of FIND[id]||[])ok(await E(k=>T.G.P.found[k].done,k),k+' nicht gefunden');
  for(const k of INSEL[id]){await E(id=>{T.G.scene=T.nav.isle(id)},id);await W(150);await E(k=>T.G.scene.arrive(k),k);await until(()=>!T.G.wipe&&T.G.scene.constructor.name!=='Isle');await play(16000);await isle()}
- ok(await E(id=>T.G.P.got[id]>=1,id),'kein Geschenk '+id)}
+ if(INSEL[id].length>2)ok(await E(id=>T.G.P.got[id]>=1,id),'kein Geschenk '+id)}
 await E(()=>{T.G.P.at={bahn:900};T.G.scene=T.nav.isle('bahn')});await W(300);await snap('bahn2');await E(()=>{T.G.scene=T.nav.map('igel')});await W(300);await snap('karte');await E(()=>{T.G.scene=T.nav.title()});await W(200);await snap('titel')}
 console.log(w,'neu fertig');await b.close();srv.close()})().catch(e=>{console.log(w,e.message.slice(0,500));process.exit(1)});

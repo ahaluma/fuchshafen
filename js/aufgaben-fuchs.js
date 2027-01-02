@@ -191,3 +191,45 @@ export function shapes(level, r = Math.random) {
     if (fills(hole, choices).every(w => key(w.map(u => choices[u.i])) === goal)) return { hole, choices };
   }
 }
+
+/* ---------- Wasserwerk und Fischfang ---------- */
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+/** Wasserwerk: need von d Teilen ins Rohr (fill), das vollste Fass (tanks), bis zum Ganzen (rest) oder ein Bruchteil von n (part). */
+export function water(level, r = Math.random) {
+  const fill = (terms, d, need, op = null) => ({ mode: 'fill', terms, op, d, need });
+  switch (level) {
+    case 0: { const [a, b, d] = pick(r, [[1, 2, 2], [1, 2, 4], [2, 2, 2]]); return fill([[a, b]], d, a * d / b); }
+    case 1: { const a = pick(r, [1, 2, 3, 3, 4]); return fill([[a, 4]], 4, a); }
+    case 2: { const a = int(r, 1, 8); return fill([[a, 8]], 8, a); }
+    case 3: { const d = pick(r, [3, 5, 5, 6, 6]), a = int(r, 1, d - 1); return fill([[a, d]], d, a); }
+    // Gleich viel in einem anders geteilten Rohr, feiner oder gröber
+    case 4: { const [a, b, d] = pick(r, [[1, 2, 4], [1, 2, 6], [1, 2, 8], [1, 2, 10], [1, 3, 6], [2, 3, 6], [1, 3, 9], [2, 3, 9], [1, 4, 8], [3, 4, 8], [2, 5, 10], [3, 5, 10], [4, 5, 10], [2, 4, 2], [4, 6, 3], [2, 6, 3], [6, 8, 4], [2, 8, 4], [4, 10, 5], [6, 10, 5]]); return fill([[a, b]], d, a * d / b); }
+    // Gleiche Nenner, gleiche Zähler oder beides verschieden
+    case 5: for (;;) {
+      const kind = int(r, 0, 2), d = pick(r, [4, 5, 6, 8]), a = int(r, 1, 3), t = Array.from({ length: 3 }, () => kind === 0 ? [int(r, 1, d - 1), d] : kind === 1 ? [a, pick(r, [2, 3, 4, 5, 6, 8, 10])] : (b => [int(r, 1, b - 1), b])(pick(r, [2, 3, 4, 5, 6, 8])));
+      const tanks = t.sort((x, y) => x[0] / x[1] - y[0] / y[1]), v = tanks.map(([x, y]) => x / y); if (v[2] >= 1 || v[1] - v[0] < .08 || v[2] - v[1] < .08) continue; return { mode: 'tanks', tanks, choices: shuffle(r, tanks) };
+    }
+    case 6: { const d = pick(r, [4, 5, 6, 8, 10, 12]), have = int(r, 1, d - 1), need = d - have, wrong = [...new Set([have, need - 1, need + 1, need + 2, need - 2])].filter(v => v > 0 && v < d && v !== need); return { mode: 'rest', d, have, need, choices: shuffle(r, [need, ...shuffle(r, wrong).slice(0, 3)].map(v => [v, d])) }; }
+    case 7: { const d = pick(r, [5, 6, 8, 10]); if (r() < .5) { const n = int(r, 3, d), a = int(r, 1, n - 1); return fill([[a, d], [n - a, d]], d, n, '+'); } const a = int(r, 3, d), c = int(r, 1, a - 1); return fill([[a, d], [c, d]], d, a - c, '-'); }
+    // Halbe, Viertel und Achtel gemischt. Das Rohr ist schon so fein geteilt wie der kleinere Bruch.
+    case 8: for (;;) { const d = pick(r, [4, 8, 8]), b = pick(r, d === 4 ? [2] : [2, 4]), x = [int(r, 1, b - 1), b], y = [int(r, 1, d - 1), d], [p, q] = r() < .5 ? [x, y] : [y, x], op = pick(r, ['+', '-']), v = p[0] * d / p[1] + (op === '+' ? 1 : -1) * q[0] * d / q[1]; if (y[0] % 2 === 0 || v < 1 || v > d) continue; return fill([p, q], d, v, op); }
+    default: {
+      const b = pick(r, [2, 3, 4, 5, 6, 8, 10]), a = b === 2 ? 1 : pick(r, Array.from({ length: b - 1 }, (_, i) => i + 1).filter(v => gcd(v, b) === 1)), q = int(r, 2, Math.min(10, Math.floor((b === 10 ? 100 : 60) / b))), n = b * q, need = a * q;
+      const near = shuffle(r, [...new Set([q, n - need, need + q, need - q, need + 1, need - 1, need + 2])].filter(v => v > 0 && v <= n && v !== need)); return { mode: 'part', terms: [[a, b]], n, need, choices: shuffle(r, [need, ...near.slice(0, 3)]) };
+    }
+  }
+}
+/** Fischfang: drei Säulen, Säulen mit open baut das Kind. unit: so viele Fische zählt ein Kästchen. */
+export function chart(level, r = Math.random) {
+  const three = (a, b, ok) => { for (;;) { const v = [int(r, a, b), int(r, a, b), int(r, a, b)]; if (ok(v[0] + v[1] + v[2], v)) return v; } }, all = (v, unit = 1) => v.map(n => ({ v: n * unit, open: true })), uneven = (s, v) => new Set(v).size > 1;
+  switch (level) {
+    case 0: return { show: 'net', unit: 1, rows: 5, cols: all(three(1, 5, uneven)) };
+    case 1: return { show: 'net', unit: 1, rows: 10, cols: all(three(2, 10, (s, v) => s >= 13 && s <= 20 && Math.max(...v) > 5 && uneven(s, v))) };
+    case 2: { const a = int(r, 4, 10), b = int(r, 1, a - 1); return { show: 'minus', unit: 1, rows: 10, cols: [{ v: a }, { v: b }, { v: a - b, open: true }] }; }
+    case 3: return { show: 'net', unit: 2, rows: 6, cols: all(three(1, 6, (s, v) => s >= 6 && s <= 10 && uneven(s, v)), 2) };
+    case 4: { const unit = pick(r, [5, 10]); return { show: 'nums', unit, rows: 10, cols: all(three(1, 10, (s, v) => new Set(v).size > 2), unit) }; }
+    case 5: { const unit = pick(r, [2, 5, 10]), v = three(1, 9, uneven), o = int(r, 0, 2); return { show: 'sum', unit, rows: 10, total: (v[0] + v[1] + v[2]) * unit, cols: v.map((n, i) => i === o ? { v: n * unit, open: true } : { v: n * unit }) }; }
+    case 6: { const v = three(1, 10, (s, v) => s % 3 === 0 && Math.max(...v) - Math.min(...v) > 2), m = (v[0] + v[1] + v[2]) / 3; return { show: 'level', unit: 1, rows: 10, cols: v.map(from => ({ v: m, from, open: true })) }; }
+    default: { const o = int(r, 0, 2), v = three(1, 10, (s, v) => s % 3 === 0 && v[o] !== s / 3 && uneven(s, v)); return { show: 'mean', unit: 1, rows: 10, mean: (v[0] + v[1] + v[2]) / 3, cols: v.map((n, i) => i === o ? { v: n, open: true } : { v: n }) }; }
+  }
+}
