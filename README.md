@@ -103,6 +103,6 @@ Später geht es über Cloudflare, wie in `ADD-A-GAME.txt` im Repo `website` besc
 ## Tests
 
 - `npm test`: Logik
-- `node test/spielen-hafen.cjs 667 325`, `node test/spielen-igel.cjs 390 664`, `node test/spielen-eis.cjs 667 325`, `node test/spielen-vorschule.cjs 667 325`, `node test/spielen-obst.cjs 667 325`, `node test/spielen-spiegel.cjs 667 325`, `node test/spielen-heimat.cjs 667 325` und `node test/spielen-neu.cjs 667 325` (Bahn-, Wasser- und Krakeninsel, neue Aufgaben der übrigen Inseln): im Browser durchspielen (braucht Playwright), Bilder landen in `bilder/`
+- `node test/spielen-hafen.cjs 667 325`, `node test/spielen-zahlenplan.cjs 667 325`, `node test/spielen-igel.cjs 390 664`, `node test/spielen-eis.cjs 667 325`, `node test/spielen-vorschule.cjs 667 325`, `node test/spielen-obst.cjs 667 325`, `node test/spielen-spiegel.cjs 667 325`, `node test/spielen-heimat.cjs 667 325` und `node test/spielen-neu.cjs 667 325` (Bahn-, Wasser- und Krakeninsel, neue Aufgaben der übrigen Inseln): im Browser durchspielen (braucht Playwright), Bilder landen in `bilder/`
 
 Figuren, Töne und Zeichenstil stammen aus Fuchsinseln.

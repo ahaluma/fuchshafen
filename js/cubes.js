@@ -2,7 +2,7 @@
 import { drawFox, spr } from './art.js';
 import { sfx } from './audio.js';
 import { G, INK, PAPER, Puzzle, box, burst, clamp, lerp, look, okBtn, path, sky, text } from './core.js';
-import { baue, cubes, turned } from './logic.js';
+import { baue, cubes } from './logic.js';
 import { FARBEN, cubesArt, hammer, iso, pickCube, planArt } from './things.js';
 export class Cubes extends Puzzle {
   constructor(done, task) { super('cubes', done); this.q = this.task(cubes, task); this.h = this.q.h.map(r => r.map(() => 0)); this.tint = this.q.h.map(r => r.map(() => [])); this.farbe = 0; this.hammer = false; this.marks = null; this.roof = 0; this.wob = 0; this.ruf = 0; this.schlag = null; }
@@ -43,8 +43,8 @@ export class Cubes extends Puzzle {
   draw(c) {
     const g = this.geo(), q = this.q, s = clamp(g.a / 70, .45, .9); sky(c); spr(c, 'cloud', (G.T * 8 + G.W * .5) % (G.W + 240) - 120, g.ground * .3, .8);
     c.fillStyle = '#a4db7d'; c.fillRect(0, g.ground, G.W, G.H); c.fillStyle = '#8fcb68'; for (let i = 0; i < 24; i++) c.fillRect((i * 211) % G.W, g.ground + 20 + (i * 83) % Math.max(20, G.H - g.ground), 12, 4);
-    box(c, g.card.x, g.card.y, g.card.w, g.card.h, 20, '#dff1fb', 4); c.save(); c.translate(g.px, g.py); const tree = [-.95, -.95], right = [q.d - .05, -.95];
-    if (q.plan === 'bild') cubesArt(c, q.h, g.pa, { line: 2 }); else planArt(c, q.turn ? turned(q.h) : q.h, g.pa * (q.turn ? .78 : .92), q.turn ? right : tree); c.restore();
+    box(c, g.card.x, g.card.y, g.card.w, g.card.h, 20, '#dff1fb', 4); c.save(); c.translate(g.px, g.py); const tree = [-.95, -.95];
+    if (q.plan === 'bild') cubesArt(c, q.h, g.pa, { line: 2 }); else planArt(c, q.h, g.pa * .92, tree); c.restore();
     const by = g.y + g.a * .2, side = Math.min(g.x - 20, (q.w + q.d) / 2 * g.a + 44 * s), hop = this.won ? Math.abs(Math.sin(G.T * 8)) * 16 : 0;
     c.save(); c.translate(g.x + Math.sin(this.wob * 34) * this.wob * 9, g.y); cubesArt(c, this.h, g.a, { tint: this.tint, mark: this.marks, roof: !!this.won, grow: this.roof, tree: q.plan === 'zahlen' ? tree : null }); c.restore();
     spr(c, 'bear-' + this.mood, Math.max(g.x - side, g.wide ? 60 : 50 * s), by + 20 - hop, s * .9); drawFox(c, look(G.P), this.won ? 'joy' : this.mood === 'sad' ? 'oh' : 'smile', Math.min(g.x + side, G.W - 38), by + 20 - hop, s * .9);

@@ -12,8 +12,6 @@ export const canFill = (n, sizes) => n === 0 || (n > 0 && sizes.some(v => canFil
 export const fills = (n, sizes) => n ? sizes.filter(v => v <= n).flatMap(v => fills(n - v, sizes).map(a => [v, ...a])) : [[]];
 export const torque = sum;
 export const same = (a, b) => a.length === b.length && a.every((row, y) => row.length === b[y].length && row.every((v, x) => v === b[y][x]));
-/** Plan von oben um eine Vierteldrehung nach rechts gedreht. */
-export const turned = h => h[0].map((_, x) => h.map(row => row[x]).reverse());
 
 /* ---------- Der Lösungsprüfer ---------- */
 const ok = diff => ({ ok: diff === 0, diff });
@@ -60,17 +58,17 @@ export const cargo = (l, r = Math.random) => gebaut('cargo', () => {
 export const bundle = d => { while (d.e >= 10) { d.e -= 10; d.z++; } return d; };
 
 /* ---------- Würfelhaus ---------- */
-const SIZE = [[2, 2, 1], [2, 2, 2], [3, 2, 3], [3, 3, 3], [3, 3, 3]];
+const SIZE = [[2, 2, 1], [2, 2, 2], [3, 2, 3], [3, 3, 3], [4, 3, 3]];
 /** Zuerst steht das Haus, dann wird es als Bild oder Plan gezeigt. Zeile 0 liegt hinten. Nach vorne wird es nie höher, damit kein Würfel verdeckt ist. */
 export const cubes = (l, r = Math.random) => gebaut('cubes', () => {
   const [w, d, top] = SIZE[l];
   for (;;) {
     const h = Array.from({ length: d }, () => Array(w).fill(0));
     for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) { const lim = Math.min(top, y ? h[y - 1][x] : top, x ? h[y][x - 1] : top); h[y][x] = int(r, !x && !y ? top : 0, lim); }
-    const n = sum(h.flat()), lo = [2, 3, 6, 9, 9][l], hi = [4, 7, 12, 18, 18][l];
-    // Ab Stufe 4 steht statt des Bildes ein Plan von oben mit Zahlen, auf Stufe 5 dreht er sich
+    const n = sum(h.flat()), lo = [2, 3, 6, 9, 12][l], hi = [4, 7, 12, 18, 24][l];
+    // Ab Stufe 4 steht statt des Bildes ein Plan von oben mit Zahlen. Er liegt immer so wie die Baustelle, nie gedreht
     // farben: So viele Farben zeigt das Bild, jedes Stockwerk hat seine eigene. Ein Zahlenplan zeigt keine.
-    if (n >= lo && n <= hi) return { w, d, h, n, top, plan: l >= 3 ? 'zahlen' : 'bild', farben: l >= 3 ? 0 : Math.min(3, Math.max(...h.flat())), turn: l === 4 ? 1 : 0, sol: { h: h.map(row => [...row]), t: h.map(row => row.map(n => Array.from({ length: n }, (_, z) => z % 3))) } };
+    if (n >= lo && n <= hi) return { w, d, h, n, top, plan: l >= 3 ? 'zahlen' : 'bild', farben: l >= 3 ? 0 : Math.min(3, Math.max(...h.flat())), sol: { h: h.map(row => [...row]), t: h.map(row => row.map(n => Array.from({ length: n }, (_, z) => z % 3))) } };
   }
 });
 

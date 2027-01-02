@@ -6,9 +6,9 @@ test('Kisten: jede Aufgabe passt zu ihrer Stufe', () => { for (let l = 0; l <= L
   if (t.kind === 'fill') assert.ok(t.start >= 0 && t.start < t.goal);
   if (t.kind === 'join') { assert.equal(t.a + t.b, t.goal); assert.equal(t.a % 10 + t.b % 10 >= 10, l === 3); }
   if (t.kind === 'give') { assert.equal(t.a - t.b, t.goal); assert.ok(t.b % 10 > t.a % 10); } } } });
-test('Würfel: kein Würfel ist verdeckt, Drehung stimmt', () => { for (let l = 0; l <= L.CUBE_MAX; l++) { const r = rng(3 + l); for (let i = 0; i < 1000; i++) { const t = L.cubes(l, r);
+test('Würfel: kein Würfel ist verdeckt, der Plan liegt nie gedreht', () => { for (let l = 0; l <= L.CUBE_MAX; l++) { const r = rng(3 + l); for (let i = 0; i < 1000; i++) { const t = L.cubes(l, r);
   t.h.forEach((row, y) => row.forEach((v, x) => { if (y) assert.ok(v <= t.h[y - 1][x]); if (x) assert.ok(v <= row[x - 1]); }));
-  let q = t.h; for (let k = 0; k < 4; k++) q = L.turned(q); assert.ok(L.same(q, t.h)); } } });
+  assert.ok(!t.turn); } } });
 test('Stufen steigen schnell und fallen nach zwei Fehlern', () => { const s = L.newSkill(); L.learn(s, 0, false, 4); L.learn(s, 0, false, 4); assert.equal(s.l, 2); L.learn(s, 2, false, 4); assert.equal(s.l, 1); L.learn(s, 0, false, 4); assert.equal(s.l, 1); L.learn(s, 0, false, 4); L.learn(s, 0, false, 4); assert.equal(s.l, 2); });
 test('Geschenke: jede Insel hat ihre eigenen, dann werden sie schöner', () => { const P = L.fresh(0); for (const id of L.IDS) { const seen = []; for (let i = 1; i <= 40; i++) { P[L.ISLES[id].skills[0]].solved++; while (L.waiting(P, id) > 0) { const g = L.take(P, id); assert.equal(L.isleOf(g.k), id); seen.push(g.k + g.up); } } assert.equal(new Set(seen).size, 10); assert.ok(L.ISLES[id].set.every(k => P.bag[k])); assert.equal(L.nextGift(P, id), null); } });
 test('Kaputter Spielstand lädt trotzdem', () => { for (const x of [null, 5, {}, { bag: { loco: 99, quatsch: 1 }, cargo: { l: 77 }, homes: [3], place: { loco: 1 } }]) { const P = L.clean(x, 1); assert.ok(P.cargo.l <= L.CARGO_MAX); assert.ok(!P.bag.quatsch); } });
